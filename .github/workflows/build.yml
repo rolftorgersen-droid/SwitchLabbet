@@ -85,17 +85,20 @@ jobs:
           echo "Publicerat: https://rolfit.se/program/switchlabbet/"
           summary "Publicerad: Switchlabbet $v – https://rolfit.se/program/switchlabbet/"
 
-          # Kortet på rolfit.se/program/ (samma skript som i de andra programmen, text i deploy/card.json).
+          # Programsidan rolfit.se/program/: avsnitten Onlineprogram / Nedladdningsbara program (program_sections.py)
+          # och Switchlabbets kort under Onlineprogram (program_card.py, text i deploy/card.json).
           parent="${dir%/*}"
-          if ftp "ftp://$host/$parent/index.html" -o programsida-index.html; then
-            result=$(python3 deploy/program_card.py programsida-index.html | tail -1)
-            if [ "$result" = "changed" ]; then
+          if ftp "ftp://$host/$parent/index.html" -o programsida-original.html; then
+            cp programsida-original.html programsida-index.html
+            python3 deploy/program_sections.py programsida-index.html && python3 deploy/program_card.py programsida-index.html
+            if [ $? -eq 0 ] && ! cmp -s programsida-original.html programsida-index.html; then
+              ftp -T programsida-original.html "ftp://$host/$parent/index.backup-$(date +%Y%m%d-%H%M%S).html" || true
               if ftp -T programsida-index.html "ftp://$host/$parent/index.html"; then
-                echo "Kortet på https://rolfit.se/program/ är uppdaterat."; summary "Kortet för Switchlabbet finns på https://rolfit.se/program/"
+                echo "Programsidan https://rolfit.se/program/ är uppdaterad."; summary "Switchlabbet ligger under Onlineprogram på https://rolfit.se/program/"
               else echo "::warning title=Programsidan::Uppladdningen av programsidan misslyckades."; fi
-            else echo "Kortet på https://rolfit.se/program/ är redan aktuellt."; fi
+            else echo "Programsidan https://rolfit.se/program/ är redan aktuell."; fi
           else
-            echo "::warning title=Programsidan::Kunde inte hämta $parent/index.html – kortet på rolfit.se/program/ uppdaterades inte."
+            echo "::warning title=Programsidan::Kunde inte hämta $parent/index.html – programsidan uppdaterades inte."
           fi
 
       - name: Ladda upp byggd fil (valfritt)

@@ -1,5 +1,9 @@
 # Ändringslogg
 
+## 1.1.1 – 2026-11-20
+- Programsidan rolfit.se/program/ delas upp i Onlineprogram och Nedladdningsbara program; Switchlabbet ligger under Onlineprogram.
+- Copyright-rad (© 2026 Torgersen) i sidomenyn.
+
 ## 1.1.0 – 2026-11-20
 - Två modulära core-switchar: Cisco Catalyst 9407R och Aruba 5406R zl2.
 - Klickbart chassi under terminalen: sätt i och ta ur moduler (supervisor, 48x 1G, 24x 10G, zl2-moduler) med loggmeddelanden som på riktiga switchar.

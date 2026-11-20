@@ -22,7 +22,8 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 
-LIST_RE = re.compile(r'(<ul class="program-list">)(.*?)(\n?[ \t]*</ul>)', re.S)
+# Switchlabbet är ett onlineprogram: kortet ligger i onlinelistan (se program_sections.py).
+LIST_RE = re.compile(r'(<ul class="program-list online-list">)(.*?)(\n?[ \t]*</ul>)', re.S)
 ITEM_RE = re.compile(r'[ \t]*<li>\s*<a class="program-card".*?</li>[ \t]*\n?', re.S)
 HREF_RE = re.compile(r'<a class="program-card" href="([^"]+)"')
 NAME_RE = re.compile(r'<h2>(.*?)</h2>', re.S)
@@ -59,13 +60,13 @@ def main():
 
     m = LIST_RE.search(page)
     if not m:
-        print("::warning::Hittade inte <ul class=\"program-list\"> på programsidan – kortet lades inte till.")
+        print("::warning::Hittade inte onlinelistan på programsidan – kortet lades inte till.")
         print("unchanged")
         return
 
     body = m.group(2)
     items = ITEM_RE.findall(body)
-    if not items or "".join(items).strip() != body.strip():
+    if body.strip() and "".join(items).strip() != body.strip():
         # Något annat än kort står i listan – ändra inte på måfå.
         print("::warning::Programlistan har ett oväntat innehåll – kortet lades inte till.")
         print("unchanged")
