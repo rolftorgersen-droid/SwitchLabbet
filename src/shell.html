@@ -36,16 +36,16 @@
   <div class="hero">
     <svg class="deco" viewBox="0 0 400 140" aria-hidden="true"><rect x="2" y="20" width="396" height="100" rx="14" fill="none" stroke="#3fb8af" stroke-width="3"/><g fill="#3fb8af"><rect x="22" y="44" width="20" height="16" rx="3"/><rect x="48" y="44" width="20" height="16" rx="3"/><rect x="74" y="44" width="20" height="16" rx="3"/><rect x="100" y="44" width="20" height="16" rx="3"/><rect x="126" y="44" width="20" height="16" rx="3"/><rect x="152" y="44" width="20" height="16" rx="3"/><rect x="22" y="76" width="20" height="16" rx="3"/><rect x="48" y="76" width="20" height="16" rx="3"/><rect x="74" y="76" width="20" height="16" rx="3"/><rect x="100" y="76" width="20" height="16" rx="3"/><rect x="126" y="76" width="20" height="16" rx="3"/><rect x="152" y="76" width="20" height="16" rx="3"/><rect x="300" y="50" width="34" height="38" rx="4"/><rect x="342" y="50" width="34" height="38" rx="4"/></g></svg>
     <h1>Lär dig konfigurera switchar – på riktigt, utan risk</h1>
-    <p class="lead">Switchlabbet simulerar en <b>Cisco Catalyst 9200</b> (IOS-XE) och en <b>Aruba 2930F</b> (AOS-S) direkt i webbläsaren. Du skriver samma kommandon som på riktiga switchar, ser direkt vad som händer med portarna och får varje uppgift rättad automatiskt.</p>
+    <p class="lead">Switchlabbet simulerar accessswitcharna <b>Cisco Catalyst 9200</b> (IOS-XE) och <b>Aruba 2930F</b> (AOS-S) samt de modulära core-switcharna <b>Cisco Catalyst 9407R</b> och <b>Aruba 5406R zl2</b> direkt i webbläsaren. Du skriver samma kommandon som på riktiga switchar, ser direkt vad som händer med portarna och får varje uppgift rättad automatiskt.</p>
     <div class="row" style="margin-top:14px"><a class="btn" href="#labb-1">Börja med labb 1</a><a class="btn sec" href="#sandlada">Fri träning</a><a class="btn sec" href="#jamfor">Fusklapp Cisco vs Aruba</a></div>
   </div>
   <div class="grid g3">
-    <div class="card feat"><b>1. Labba steg för steg</b><span class="muted">Åtta labbar: grundkonfig, VLAN, accessportar, trunk, management och SSH, härdning, felsökning och en trunk mellan Cisco och Aruba.</span></div>
+    <div class="card feat"><b>1. Labba steg för steg</b><span class="muted">Elva labbar: grundkonfig, VLAN, accessportar, trunk, management och SSH, härdning, felsökning, trunk mellan Cisco och Aruba – och på core-switcharna moduler, nedlänkar och routing mellan VLAN.</span></div>
     <div class="card feat"><b>2. Skicka hela konfigurationer</b><span class="muted">Klistra in en färdig konfiguration som i PuTTY och se den köras rad för rad – eller bygg en med generatorn.</span></div>
     <div class="card feat"><b>3. Förfina det som finns</b><span class="muted">Hämta running-config, gör bara de ändringar som behövs, verifiera och spara. Precis som i drift.</span></div>
   </div>
   <h2>Labbar</h2>
-  <p class="muted">Varje labb kan göras på både Cisco och Aruba. Framstegen sparas i din webbläsare.</p>
+  <p class="muted">Varje labb kan göras på både Cisco och Aruba. Labb 9–11 görs på core-switcharna, där du också sätter i moduler i chassit. Framstegen sparas i din webbläsare.</p>
   <div class="grid g3" id="labCards"></div>
 </section>
 
@@ -152,6 +152,10 @@ Flow control: None</pre>
       <pre>show running-config | section interface GigabitEthernet1/0/5
 show running-config | include vlan</pre>
       <p>Skicka endast ändringen (delta), verifiera, spara. På Cisco kan du lägga in en säkerhetsspärr innan riskabla ändringar på distans: <code>reload in 10</code> – switchen startar om med den sparade konfigurationen om du låser ute dig. Avbryt med <code>reload cancel</code> när allt fungerar. (Finns inte i simulatorn.)</p></div>
+    <div class="card" style="margin-bottom:14px"><h3 style="margin-top:0">Core-switchar och moduler</h3>
+      <p>En core-switch är modulär: ett chassi med slots där man skjuter in linjekort. <span class="pill c">Cisco 9407R</span> har sju slots – supervisorn (hjärnan) sitter i slot 3 och kan dubbleras i slot 4 för redundans (SSO). <span class="pill a">Aruba 5406R zl2</span> har sex slots A–F och en inbyggd management-modul.</p>
+      <p>Kort kan oftast bytas under drift (hot-swap). Switchen loggar när ett kort sätts i eller tas ur – kontrollera alltid med <code>show module</code> / <code>show modules</code> efteråt.</p>
+      <p>Core-switchen gör också routing mellan VLAN: varje VLAN får en IP-adress (gateway för klienterna) och man slår på <code>ip routing</code>. En standardroute (<code>ip route 0.0.0.0 …</code>) pekar sedan ut mot brandväggen.</p></div>
     <div class="card" style="margin-bottom:14px"><h3 style="margin-top:0">6. AOS-S, AOS-CX och IOS</h3>
       <p>Aruba 2930F kör <b>AOS-S</b> (ArubaOS-Switch, tidigare HP ProCurve) – det är den syntaxen labbet lär ut. Arubas nyare CX-switchar (6000/6100/6200/6300) kör <b>AOS-CX</b>, som liknar Cisco mer:</p>
       <pre>interface 1/1/1

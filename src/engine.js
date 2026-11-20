@@ -34,6 +34,83 @@ function mask2len(m){ let n=ip2n(m), c=0; while(c<32 && n>=2147483648){ c++; n=(
 function sameNet(a,b,m){ const mm=ip2n(m)>>>0; return ((ip2n(a)>>>0)&mm)>>>0 === (((ip2n(b)>>>0)&mm)>>>0); }
 function ts(){ const d=new Date(); return `*${MON[d.getMonth()]} ${d.getDate()} ${p2(d.getHours())}:${p2(d.getMinutes())}:${p2(d.getSeconds())}.${String(d.getMilliseconds()).padStart(3,'0')}`; }
 
+/* ---------- hårdvara: fasta switchar och modulära chassin ---------- */
+const HW = {
+  c9200: {vendor:'cisco', model:'Catalyst 9200L-24T-4G', chassis:'C9200L-24T-4G', fixed:true},
+  a2930: {vendor:'aruba', model:'Aruba 2930F-24G-4SFP+', chassis:'JL253A', fixed:true},
+  c9407r:{vendor:'cisco', model:'Catalyst 9407R', chassis:'C9407R', slots:[1,2,3,4,5,6,7], supSlots:[3,4], def:{1:'C9400-LC-48T',3:'C9400-SUP-1'}},
+  a5406r:{vendor:'aruba', model:'Aruba 5406R zl2', chassis:'J9850A 5406Rzl2', slots:[1,2,3,4,5,6], def:{1:'zl2-24p-poe'}},
+};
+const MODS = {
+  'C9400-SUP-1':  {v:'cisco', sup:true, n:8,  t:'Te', desc:'Supervisor Engine-1, 8x 10G SFP+ upplänk', card:'Supervisor 1 Module', conn:2, media:'SFP-10GBase-SR'},
+  'C9400-LC-48T': {v:'cisco', n:48, t:'Gi', desc:'48x 1G RJ45', card:'48-Port 10/100/1000 (RJ-45)', conn:6, media:'10/100/1000BaseTX'},
+  'C9400-LC-48P': {v:'cisco', n:48, t:'Gi', desc:'48x 1G RJ45 PoE+', card:'48-Port POE+ 10/100/1000 (RJ-45)', conn:6, media:'10/100/1000BaseTX'},
+  'C9400-LC-24XS':{v:'cisco', n:24, t:'Te', desc:'24x 10G SFP+', card:'24-Port 10 Gigabit Ethernet (SFP+)', conn:4, media:'SFP-10GBase-SR'},
+  'zl2-24p-poe':  {v:'aruba', n:24, desc:'24p 1GbE PoE+ v3 zl2', conn:6, media:'100/1000T'},
+  'zl2-24p-sfp':  {v:'aruba', n:24, desc:'24p 1GbE SFP v3 zl2', conn:4, media:'1000SX'},
+  'zl2-8p-sfpp':  {v:'aruba', n:8,  desc:'8p 10GbE SFP+ v3 zl2', conn:4, media:'SFP+SR'},
+};
+const SLOTL = s => 'ABCDEFGH'[s-1];
+const _ptCache = new WeakMap();
+function portTable(d){
+  const key = d.hw.model+'|'+JSON.stringify(d.hw.slots||{}); const c=_ptCache.get(d); if(c && c.key===key) return c;
+  const t={key,list:[],info:{},byShort:{}}; const hw=HW[d.hw.model];
+  const add=(n,i)=>{ t.list.push(n); t.info[n]=i; t.byShort[i.short.toLowerCase()]=n; };
+  if(hw.fixed){
+    for(let n=1;n<=NPORTS;n++){
+      if(hw.vendor==='cisco') add(n,{name:n<=24?`GigabitEthernet1/0/${n}`:`GigabitEthernet1/1/${n-24}`, short:n<=24?`Gi1/0/${n}`:`Gi1/1/${n-24}`, slot:0, p:n, conn:CONNECTED.includes(n), media:n<=24?'10/100/1000BaseTX':(CONNECTED.includes(n)?'1000BaseSX SFP':'Not Present')});
+      else add(n,{name:String(n), short:String(n), slot:0, p:n, conn:CONNECTED.includes(n), media:n<=24?'100/1000T':(CONNECTED.includes(n)?'SFP+SR':'')});
+    }
+  } else {
+    for(const s of hw.slots){ const m=MODS[(d.hw.slots||{})[s]]; if(!m) continue;
+      for(let p=1;p<=m.n;p++){ const n=s*100+p;
+        if(hw.vendor==='cisco') add(n,{name:(m.t==='Te'?'TenGigabitEthernet':'GigabitEthernet')+s+'/0/'+p, short:m.t+s+'/0/'+p, slot:s, p, conn:p<=m.conn, media:m.media});
+        else add(n,{name:SLOTL(s)+p, short:SLOTL(s)+p, slot:s, p, conn:p<=m.conn, media:m.media});
+      } }
+  }
+  _ptCache.set(d,t); return t;
+}
+const plist = d => portTable(d).list;
+const portInfo = (d,n) => portTable(d).info[n] || {name:'?'+n, short:'?'+n, slot:0, p:n, conn:false, media:''};
+const isConn = (d,n) => !!portInfo(d,n).conn;
+function fmtList(d,nums){ // portlista i AOS-S-format: "1-8,25" eller "A1-A8,B3"
+  nums=uniqSort(nums.filter(n=>portTable(d).info[n])); const out=[]; let i=0;
+  while(i<nums.length){ let j=i; while(j+1<nums.length && nums[j+1]===nums[j]+1) j++;
+    const a=portInfo(d,nums[i]).short, b=portInfo(d,nums[j]).short; out.push(i===j?a:a+'-'+b); i=j+1; }
+  return out.join(',');
+}
+function isChassis(d){ return !HW[d.hw.model].fixed; }
+function hwReconcile(d){
+  const L=plist(d), set=new Set(L);
+  for(const k of Object.keys(d.ports)) if(!set.has(+k)) delete d.ports[k];
+  for(const n of L) if(!d.ports[n]) d.ports[n] = d.vendor==='cisco' ? ciscoPortDefault() : arubaPortDefault();
+  if(d.vendor==='aruba'){
+    for(const V of Object.values(d.vlans)){ V.untagged=V.untagged.filter(n=>set.has(n)); V.tagged=V.tagged.filter(n=>set.has(n)); }
+    for(const n of L) if(!Object.values(d.vlans).some(V=>V.untagged.includes(n)||V.tagged.includes(n))){ d.vlans[1].untagged.push(n); }
+    d.vlans[1].untagged.sort((a,b)=>a-b);
+  }
+}
+// Sätt i (modId) eller ta ur (null) en modul. Returnerar {ok, lines}.
+function hwSetModule(d,slot,modId){
+  const hw=HW[d.hw.model]; const lines=[]; slot=+slot;
+  if(hw.fixed || !hw.slots.includes(slot)) return {ok:false,lines:['Ogiltig slot']};
+  const cur=(d.hw.slots||{})[slot]||null; if(cur===modId) return {ok:true,lines};
+  const m=modId?MODS[modId]:null;
+  if(m && m.v!==hw.vendor) return {ok:false,lines:['Modulen passar inte i chassit']};
+  if(hw.supSlots){ const isSupSlot=hw.supSlots.includes(slot);
+    if(m && !!m.sup!==isSupSlot) return {ok:false,lines:[isSupSlot?'Slot '+slot+' är reserverad för supervisor.':'Supervisor kan bara sitta i slot '+hw.supSlots.join(' eller ')+'.']};
+    if(!m && isSupSlot && hw.supSlots.filter(s=>s!==slot && d.hw.slots[s]).length===0) return {ok:false,lines:['Switchen kan inte köras utan supervisor – sätt i en i den andra supervisor-sloten först.']}; }
+  const lbl = hw.vendor==='cisco' ? 'slot '+slot : 'slot '+SLOTL(slot);
+  if(cur){ if(hw.vendor==='cisco') lines.push(ts()+': %IOSXE_OIR-6-REMCARD: Card ('+(MODS[cur].sup?'rp':'fp')+') removed from '+lbl);
+    else lines.push(ts()+' 00076 chassis: Slot '+SLOTL(slot)+' Removed '+MODS[cur].desc); }
+  d.hw.slots = Object.assign({}, d.hw.slots); if(m) d.hw.slots[slot]=modId; else delete d.hw.slots[slot];
+  hwReconcile(d);
+  if(m){ if(hw.vendor==='cisco'){ lines.push(ts()+': %IOSXE_OIR-6-INSCARD: Card ('+(m.sup?'rp':'fp')+') inserted in '+lbl, ts()+': %IOSXE_OIR-6-ONLINECARD: Card ('+(m.sup?'rp':'fp')+') online in '+lbl);
+      if(m.sup && hw.supSlots.some(s=>s!==slot && d.hw.slots[s])) lines.push(ts()+': %REDUNDANCY-5-PEER_MONITOR_EVENT: Active detected a standby insertion (raw-event=PEER_FOUND(4))', ts()+': %RF-5-RF_TERMINAL_STATE: Terminal state reached for (SSO)'); }
+    else lines.push(ts()+' 00077 chassis: Slot '+SLOTL(slot)+' Inserted', ts()+' 00179 chassis: Slot '+SLOTL(slot)+' Ready'); }
+  return {ok:true,lines};
+}
+
 function fakeHash(s){
   let h1=0x811c9dc5, h2=5381;
   for(const ch of String(s)){ const c=ch.charCodeAt(0); h1=Math.imul(h1^c,16777619)>>>0; h2=(Math.imul(h2,33)+c)>>>0; }
@@ -52,7 +129,7 @@ function D(p,h,f){ return {p, h, f, pt:p.split(' ')}; }
 const ARG = {
   '<word>': ()=>true, '<num>': t=>/^\d+$/.test(t),
   '<vlan>': t=>/^\d+$/.test(t) && +t>=1 && +t<=4094,
-  '<vlist>': t=>/^[\d,\-]+$/.test(t), '<plist>': t=>/^[\d,\-]+$/.test(t),
+  '<vlist>': t=>/^[\d,\-]+$/.test(t), '<plist>': t=>/^[A-Ha-h\d][A-Ha-h\d,\-]*$/.test(t),
   '<ip>': t=>/^\d+\.\d+\.\d+\.\d+$/.test(t),
 };
 const ARGNAME = {'<word>':'WORD','<num>':'<siffra>','<vlan>':'<1-4094>','<vlist>':'VLAN-LISTA','<plist>':'PORT-LISTA','<ip>':'A.B.C.D','<rest>':'LINE','<rest?>':'LINE'};
@@ -126,11 +203,11 @@ const KW = {
 /* ---------- gemensam vy (”effektiv” modell) ---------- */
 function carriesVlan(p,v){ return p.untagged===v || p.tagged.includes(v); }
 function eff(dev){ return dev.vendor==='cisco' ? ciscoEff(dev) : arubaEff(dev); }
-function snapshot(dev){ const {mode,ctx,pending,startup,flags,...rest}=dev; return JSON.stringify(rest); }
-function vlanLineUp(e,v){ return CONNECTED.some(n=>{ const p=e.ports[n]; return p && !p.disabled && carriesVlan(p,v); }); }
+function snapshot(dev){ const {mode,ctx,pending,startup,flags,hw,...rest}=dev; return JSON.stringify(rest); }
+function vlanLineUp(e,v){ return e.conn.some(n=>{ const p=e.ports[n]; return p && !p.disabled && carriesVlan(p,v); }); }
 function reach(dev,target){
   const e=eff(dev);
-  const core = v => { const p=e.ports[UPLINK]; return !!p && !p.disabled && p.tagged.includes(v); };
+  const core = v => e.fixed ? (()=>{ const p=e.ports[UPLINK]; return !!p && !p.disabled && p.tagged.includes(v); })() : vlanLineUp(e,v);
   for(const m of e.mgmt) if(m.adminUp && m.ip===target) return true;
   for(const m of e.mgmt) if(m.adminUp && m.lineUp && sameNet(m.ip,target,m.mask)) return core(m.vlan);
   if(e.gw) for(const m of e.mgmt) if(m.adminUp && m.lineUp && sameNet(m.ip,e.gw,m.mask)) return core(m.vlan);
@@ -139,20 +216,73 @@ function reach(dev,target){
 function ownIp(dev,ip){ return eff(dev).mgmt.some(m=>m.ip===ip); }
 function vColorKey(){}
 
-/* ======================= CISCO IOS-XE ======================= */
-const cName = n => n<=24 ? `GigabitEthernet1/0/${n}` : `GigabitEthernet1/1/${n-24}`;
-const cShort = n => n<=24 ? `Gi1/0/${n}` : `Gi1/1/${n-24}`;
-function cParseOne(s){
-  const m=String(s).toLowerCase().replace(/\s+/g,'').match(/^([a-z]*)(\d+)\/(\d+)\/(\d+)$/);
-  if(!m) return null; if(m[1] && !'gigabitethernet'.startsWith(m[1])) return null; if(m[2]!=='1') return null;
-  const sub=+m[3], p=+m[4]; if(sub===0 && p>=1 && p<=24) return p; if(sub===1 && p>=1 && p<=4) return 24+p; return null;
+
+/* ---------- routing och moduler (gemensamt) ---------- */
+function routeTable(d){ // [{type,net,len,mask,via,ifname,vlan}]
+  const e=eff(d), R=[];
+  for(const m of e.mgmt){ if(!(m.adminUp && m.lineUp)) continue; const len=mask2len(m.mask); const net=n2ip((ip2n(m.ip)>>>0)&(ip2n(m.mask)>>>0));
+    R.push({type:'C',net,len,mask:m.mask,vlan:m.vlan,ip:m.ip}); }
+  for(const r of (d.routes||[])) R.push({type:'S',net:r.net,len:mask2len(r.mask),mask:r.mask,gw:r.gw});
+  return R;
 }
-function cParseRange(s){
-  const parts=String(s).replace(/\s*-\s*/g,'-').split(','); const out=[]; let prefix='gi';
+function n2ip(n){ n=n>>>0; return [24,16,8,0].map(s=>(n>>>s)&255).join('.'); }
+function parseRoute(rest){ // "a.b.c.d/len gw" | "a.b.c.d mask gw"
+  const t=rest.trim().split(/\s+/); let net,mask,gw;
+  if(t.length===2 && /\//.test(t[0])){ const [a,l]=t[0].split('/'); if(!ipOk(a)||!(+l>=0&&+l<=32)) return null; net=a; mask=len2mask(+l); gw=t[1]; }
+  else if(t.length===3){ net=t[0]; mask=t[1]; gw=t[2]; } else return null;
+  if(!ipOk(net)||!maskOk(mask)||!ipOk(gw)) return null; net=n2ip((ip2n(net)>>>0)&(ip2n(mask)>>>0)); return {net,mask,gw};
+}
+function cShowRoute(d,o){
+  d.flags.shows.route=true;
+  if(!d.ipRouting){ o.push('Default gateway is '+(d.gw||'not set'),'','Host               Gateway           Last Use    Total Uses  Interface','ICMP redirect cache is empty'); return; }
+  const R=routeTable(d);
+  o.push('Codes: L - local, C - connected, S - static, R - RIP, M - mobile, B - BGP','       D - EIGRP, EX - EIGRP external, O - OSPF, IA - OSPF inter area','       * - candidate default, U - per-user static route, o - ODR','');
+  const def=R.find(r=>r.type==='S'&&r.len===0); o.push(def?'Gateway of last resort is '+def.gw+' to network 0.0.0.0':'Gateway of last resort is not set',''); if(def) o.push('S*    0.0.0.0/0 [1/0] via '+def.gw);
+  R.filter(r=>!(r.type==='S'&&r.len===0)).forEach(r=>{
+    if(r.type==='C') o.push('      '+r.net+'/'+r.len+' is variably subnetted, 2 subnets, 2 masks','C        '+r.net+'/'+r.len+' is directly connected, Vlan'+r.vlan,'L        '+r.ip+'/32 is directly connected, Vlan'+r.vlan);
+    else o.push('S        '+r.net+'/'+r.len+' [1/0] via '+r.gw); });
+}
+function aShowRoute(d,o){
+  d.flags.shows.route=true; const R=routeTable(d);
+  o.push('','                                IP Route Entries','','  Destination        Gateway         VLAN Type      Sub-Type   Metric     Dist.','  ------------------ --------------- ---- --------- ---------- ---------- -----');
+  if(d.gw && !d.ipRouting) o.push('  '+pad('0.0.0.0/0',19)+pad(d.gw,16)+pad('',5)+pad('static',10)+pad('',11)+pad('1',11)+'1');
+  R.forEach(r=>{ if(r.type==='C') o.push('  '+pad(r.net+'/'+r.len,19)+pad((d.vlans[r.vlan]||{}).name||'VLAN'+r.vlan,16)+pad(r.vlan,5)+pad('connected',10)+pad('',11)+pad('1',11)+'0');
+    else o.push('  '+pad(r.net+'/'+r.len,19)+pad(r.gw,16)+pad('',5)+pad('static',10)+pad('',11)+pad('1',11)+'1'); });
+  o.push('  '+pad('127.0.0.0/8',19)+pad('reject',16)+pad('',5)+pad('static',10)+pad('',11)+pad('0',11)+'0','  '+pad('127.0.0.1/32',19)+pad('lo0',16)+pad('',5)+pad('connected',10)+pad('',11)+pad('1',11)+'0');
+}
+function cShowModule(d,o){
+  d.flags.shows.module=true; const hw=HW[d.hw.model], sl=d.hw.slots||{};
+  o.push('Chassis Type: '+hw.chassis,'','Mod Ports Card Type                                   Model          Serial No.','---+-----+--------------------------------------+--------------+--------------');
+  const ids = hw.fixed ? [1] : hw.slots.filter(s=>sl[s]);
+  ids.forEach(s=>{ const m=hw.fixed?null:MODS[sl[s]]; o.push(pad(s,4)+pad(hw.fixed?plist(d).length:m.n,6)+pad(hw.fixed?'Catalyst 9200L 24-port data, 4x1G uplink':m.card,39)+pad(hw.fixed?hw.chassis:sl[s],15)+'JAE22'+(1300+s*7)+'X'+s); });
+  o.push('','Mod Status       Redundancy Role     Operating Redundancy Mode Configured Redundancy Mode','---+-------------+-------------------+-------------------------+--------------------------');
+  const sups = hw.fixed ? [] : (hw.supSlots||[]).filter(s=>sl[s]);
+  ids.forEach(s=>{ const isSup=!hw.fixed && MODS[sl[s]].sup; const role = !isSup ? '' : (s===sups[0]?'Active':'Standby');
+    o.push(pad(s,4)+pad('ok',14)+pad(role,20)+pad(isSup?(sups.length>1?'sso':'non-redundant'):'',26)+(isSup?'sso':'')); });
+  o.push('','Chassis MAC address range: 64 addresses from 6c13.d5a2.0000 to 6c13.d5a2.003f');
+}
+function aShowModules(d,o){
+  d.flags.shows.module=true; const hw=HW[d.hw.model], sl=d.hw.slots||{};
+  o.push('',' Status and Counters - Module Information','','  Chassis: '+hw.chassis+'      Serial Number:   SG6'+(d.hw.model==='a5406r'?'8ZB0123':'0AKZB0FH'),'');
+  if(hw.fixed){ o.push('  Slot-Id Module Description                  Serial Number    Status','  ------- ------------------------------------ ---------------- -------','  Stack   Aruba JL253A 2930F-24G-4SFP+ Switch   CN0AKZB0FH       Up'); return; }
+  o.push('  Management Module: J9827A    Serial Number:   SG68ZB0456      Core Dump: YES','','  Slot  Module Description                          Serial Number    Status','  ----- ------------------------------------------- ---------------- ----------');
+  hw.slots.forEach(s=>{ const m=MODS[sl[s]]; o.push('  '+pad(SLOTL(s),6)+pad(m?'Aruba '+m.desc+' Mod':'',44)+pad(m?'SG6'+(8100+s*13)+'ZK':'',17)+(m?'Up':'')); });
+}
+
+/* ======================= CISCO IOS-XE ======================= */
+const cName = (d,n) => portInfo(d,n).name;
+const cShort = (d,n) => portInfo(d,n).short;
+function cParseOne(d,s){
+  const m=String(s).toLowerCase().replace(/\s+/g,'').match(/^([a-z]*)(\d+\/\d+\/\d+)$/); if(!m) return null;
+  let t; if(!m[1] || 'gigabitethernet'.startsWith(m[1])) t='gi'; else if('tengigabitethernet'.startsWith(m[1])) t='te'; else return null;
+  const n=portTable(d).byShort[t+m[2]]; return n==null?null:n;
+}
+function cParseRange(d,s){
+  const parts=String(s).replace(/\s*-\s*/g,'-').split(','); const out=[]; let prefix='';
   for(let part of parts){ part=part.trim().replace(/\s+/g,''); if(!part) return null;
     const m=part.toLowerCase().match(/^([a-z]*)(\d+\/\d+\/)(\d+)(?:-(\d+))?$/); if(!m) return null;
-    if(m[1]) prefix=m[1]; const a=cParseOne(prefix+m[2]+m[3]); const b=m[4]?cParseOne(prefix+m[2]+m[4]):a;
-    if(a==null||b==null||b<a) return null; for(let i=a;i<=b;i++) out.push(i); }
+    if(m[1]) prefix=m[1]; const a=+m[3], b=m[4]?+m[4]:a; if(b<a) return null;
+    for(let i=a;i<=b;i++){ const n=cParseOne(d,prefix+m[2]+i); if(n==null) return null; out.push(n); } }
   return uniqSort(out);
 }
 function cRangeStr(nums){ // [1..8,25] -> "gi1/0/1-8 , gi1/1/1"
@@ -164,18 +294,19 @@ function cRangeStr(nums){ // [1..8,25] -> "gi1/0/1-8 , gi1/1/1"
 }
 function cIfLower(n){ return n<=24 ? 'gi1/0/'+n : 'gi1/1/'+(n-24); }
 function ciscoPortDefault(){ return {desc:'',mode:'',accessVlan:1,allowed:'all',native:1,shut:false,portfast:false,bpdu:false,nonego:false}; }
-function ciscoFactory(){
-  const ports={}; for(let n=1;n<=NPORTS;n++) ports[n]=ciscoPortDefault();
-  return {vendor:'cisco',hostname:'Switch',enableSecret:null,enablePassword:'',users:{},spe:false,domainLookup:true,domain:'',rsa:0,sshv2:false,banner:'',
-    vlans:{1:{name:'default'}},ports,svis:{1:{ip:'',mask:'',shut:true,desc:''}},gw:'',
+function ciscoFactory(model){
+  model=model||'c9200'; const hw={model, slots:Object.assign({},HW[model].def||{})};
+  const d={vendor:'cisco',hw,hostname:'Switch',enableSecret:null,enablePassword:'',users:{},spe:false,domainLookup:true,domain:'',rsa:0,sshv2:false,banner:'',
+    vlans:{1:{name:'default'}},ports:{},svis:{1:{ip:'',mask:'',shut:true,desc:''}},gw:'',ipRouting:false,routes:[],
     con:{password:'',login:'',exec:'',logsync:false},vty:{password:'',login:'login',transport:'',exec:''},
     ntp:[],stpMode:'rapid-pvst',tz:'',summer:'',
     mode:'user',ctx:null,pending:null,startup:null,flags:{shows:{}}};
+  hwReconcile(d); return d;
 }
 function ciscoEff(dev){
-  const e={vendor:'cisco',hostname:dev.hostname,hostnameSet:dev.hostname!=='Switch',vlans:{},ports:{},mgmt:[],gw:dev.gw};
+  const e={vendor:'cisco',hostname:dev.hostname,hostnameSet:dev.hostname!=='Switch',vlans:{},ports:{},mgmt:[],gw:dev.gw,fixed:!isChassis(dev),conn:plist(dev).filter(n=>isConn(dev,n)),hw:dev.hw,ipRouting:!!dev.ipRouting};
   for(const id in dev.vlans) e.vlans[id]=dev.vlans[id].name;
-  for(let n=1;n<=NPORTS;n++){ const p=dev.ports[n]; let untagged, tagged=[], trunk=false;
+  for(const n of plist(dev)){ const p=dev.ports[n]; let untagged, tagged=[], trunk=false;
     if(p.mode==='trunk'){ trunk=true; const al=(p.allowed==='all'?Object.keys(dev.vlans).map(Number):p.allowed).filter(v=>dev.vlans[v]);
       untagged = al.includes(p.native) ? p.native : null; tagged = al.filter(v=>v!==p.native); }
     else untagged = dev.vlans[p.accessVlan] ? p.accessVlan : null;
@@ -218,10 +349,12 @@ function ciscoRun(d,clean){
     L.push('username '+u+(x.priv!==1?' privilege '+x.priv:'')+(x.secret?' secret 9 '+cSecretHash(x.secret):' password '+cPwOut(d,x.password))); }
   L.push('!','spanning-tree mode '+d.stpMode); if(!clean) L.push('spanning-tree extend system-id'); L.push('!');
   for(const id of Object.keys(d.vlans).map(Number).sort((a,b)=>a-b)){ if(id===1) continue; L.push('vlan '+id,' name '+d.vlans[id].name,'!'); }
-  for(let n=1;n<=NPORTS;n++){ L.push('interface '+cName(n), ...ciscoIfLines(d.ports[n]), '!'); }
+  for(const n of plist(d)){ L.push('interface '+cName(d,n), ...ciscoIfLines(d.ports[n]), '!'); }
   for(const id of Object.keys(d.svis).map(Number).sort((a,b)=>a-b)){ const s=d.svis[id]; L.push('interface Vlan'+id);
     if(s.desc) L.push(' description '+s.desc); L.push(s.ip?' ip address '+s.ip+' '+s.mask:' no ip address'); if(s.shut) L.push(' shutdown'); L.push('!'); }
+  if(d.ipRouting) L.push('ip routing');
   if(d.gw) L.push('ip default-gateway '+d.gw);
+  (d.routes||[]).forEach(r=>L.push('ip route '+r.net+' '+r.mask+' '+r.gw));
   if(!clean) L.push('ip forward-protocol nd','no ip http server','ip http secure-server');
   if(d.sshv2) L.push('ip ssh version 2');
   L.push('!');
@@ -258,8 +391,8 @@ function cEnable(d,a,o){
 }
 function cSave(d,o){ o.push('Building configuration...','[OK]'); d.startup=snapshot(d); }
 function cLoadStartup(d){
-  const f=ciscoFactory(); if(d.startup) Object.assign(f, JSON.parse(d.startup));
-  const keep={startup:d.startup, flags:d.flags}; for(const k of Object.keys(d)) delete d[k]; Object.assign(d,f,keep); d.mode='user'; d.ctx=null; d.pending=null;
+  const f=ciscoFactory(d.hw.model); if(d.startup) Object.assign(f, JSON.parse(d.startup));
+  const keep={startup:d.startup, flags:d.flags, hw:d.hw}; for(const k of Object.keys(d)) delete d[k]; Object.assign(d,f,keep); hwReconcile(d); d.mode='user'; d.ctx=null; d.pending=null;
 }
 function cReload(d,o){
   const proceed=()=>{ d.pending={prompt:'Proceed with reload? [confirm]',fn:(inp,out)=>{
@@ -278,7 +411,7 @@ function cEnsureVlan(d,v,o){ if(!d.vlans[v]){ d.vlans[v]={name:'VLAN'+String(v).
 function cInterface(d,rest,o,rng){
   rest=String(rest).trim(); const m=rest.match(/^vl(?:a|an)?\s*(\d+)$/i);
   if(m && !rng) return cEnterSvi(d,+m[1],o);
-  let ports = rng ? cParseRange(rest) : (()=>{ const n=cParseOne(rest); return n==null?null:[n]; })();
+  let ports = rng ? cParseRange(d,rest) : (()=>{ const n=cParseOne(d,rest); return n==null?null:[n]; })();
   if(!ports){ o.push("% Invalid input detected at '^' marker."); return; }
   d.mode='if'; d.ctx={ports,range:!!rng};
 }
@@ -286,7 +419,7 @@ function cEnterSvi(d,id,o){ if(id<1||id>4094){ o.push("% Invalid input detected 
   if(!d.svis[id]) d.svis[id]={ip:'',mask:'',shut:false,desc:''}; d.mode='svi'; d.ctx={svi:id}; }
 function cPorts(d){ return d.ctx.ports.map(n=>d.ports[n]); }
 function cLinkLog(d,o,n,shut){
-  const name=cName(n), conn=CONNECTED.includes(n);
+  const name=cName(d,n), conn=isConn(d,n);
   if(shut){ o.push(ts()+': %LINK-5-CHANGED: Interface '+name+', changed state to administratively down');
     if(conn) o.push(ts()+': %LINEPROTO-5-UPDOWN: Line protocol on Interface '+name+', changed state to down'); }
   else { o.push(ts()+': %LINK-3-UPDOWN: Interface '+name+', changed state to '+(conn?'up':'down'));
@@ -315,37 +448,37 @@ function cShowVersion(d,o){
   o.push('Cisco IOS XE Software, Version 17.09.04a','Cisco IOS Software [Cupertino], Catalyst L3 Switch Software (CAT9K_LITE_IOSXE), Version 17.9.4a, RELEASE SOFTWARE (fc3)',
   'Technical Support: http://www.cisco.com/techsupport','','ROM: IOS-XE ROMMON','BOOTLDR: System Bootstrap, Version 17.9.1r','',
   d.hostname+' uptime is 2 hours, 14 minutes','System returned to ROM by Reload Command','System image file is "flash:packages.conf"','',
-  'cisco C9200L-24T-4G (ARM64) processor with 600000K/6147K bytes of memory.','28 Gigabit Ethernet interfaces','2048K bytes of non-volatile configuration memory.','',
+  'cisco '+HW[d.hw.model].chassis+' (ARM64) processor with 600000K/6147K bytes of memory.',plist(d).length+' Ethernet interfaces','2048K bytes of non-volatile configuration memory.','',
   'Switch Ports Model              SW Version        SW Image','------ ----- -----              ----------        ----------',
-  '*    1 28    C9200L-24T-4G      17.09.04a         CAT9K_LITE_IOSXE','','Configuration register is 0x102'); }
+  '*    1 '+pad(plist(d).length,6)+pad(HW[d.hw.model].chassis,19)+'17.09.04a         CAT9K_IOSXE','','Configuration register is 0x102'); }
 function cShowVlan(d,o,only){
   o.push('','VLAN Name                             Status    Ports','---- -------------------------------- --------- -------------------------------');
   const ids=Object.keys(d.vlans).map(Number).sort((a,b)=>a-b).filter(v=>only==null||v===only);
-  for(const id of ids){ const ps=[]; for(let n=1;n<=NPORTS;n++){ const p=d.ports[n]; if(p.mode!=='trunk' && p.accessVlan===id) ps.push(cShort(n)); }
+  for(const id of ids){ const ps=[]; for(const n of plist(d)){ const p=d.ports[n]; if(p.mode!=='trunk' && p.accessVlan===id) ps.push(cShort(d,n)); }
     const chunks=[]; for(let i=0;i<ps.length;i+=4) chunks.push(ps.slice(i,i+4).join(', '));
     o.push(pad(id,5)+pad(d.vlans[id].name,33)+pad('active',10)+(chunks[0]||'').trimEnd());
     for(let i=1;i<chunks.length;i++) o.push(' '.repeat(48)+chunks[i]); }
   if(only==null) o.push('1002 fddi-default                     act/unsup','1003 token-ring-default               act/unsup','1004 fddinet-default                  act/unsup','1005 trnet-default                    act/unsup');
   if(only!=null && !ids.length){ o.length-=2; o.push('VLAN id '+only+' not found in current VLAN database'); }
 }
-function cIfStatus(d,n){ const p=d.ports[n]; if(p.shut) return 'disabled'; if(p.mode!=='trunk' && !d.vlans[p.accessVlan]) return 'inactive'; return CONNECTED.includes(n)?'connected':'notconnect'; }
+function cIfStatus(d,n){ const p=d.ports[n]; if(p.shut) return 'disabled'; if(p.mode!=='trunk' && !d.vlans[p.accessVlan]) return 'inactive'; return isConn(d,n)?'connected':'notconnect'; }
 function cShowStatus(d,o){
   o.push('','Port         Name               Status       Vlan       Duplex  Speed Type');
-  for(let n=1;n<=NPORTS;n++){ const p=d.ports[n]; const st=cIfStatus(d,n), up=st==='connected';
-    o.push(pad(cShort(n),13)+pad(p.desc,19)+pad(st,13)+pad(p.mode==='trunk'?'trunk':p.accessVlan,11)+pad(up?'a-full':'auto',8)+pad(up?'a-1000':'auto',6)+(n<=24?'10/100/1000BaseTX':(up?'1000BaseSX SFP':'Not Present'))); }
+  for(const n of plist(d)){ const p=d.ports[n]; const st=cIfStatus(d,n), up=st==='connected';
+    o.push(pad(cShort(d,n),13)+pad(p.desc,19)+pad(st,13)+pad(p.mode==='trunk'?'trunk':p.accessVlan,11)+pad(up?'a-full':'auto',8)+pad(up?(/10G/.test(portInfo(d,n).media)?'a-10G':'a-1000'):'auto',7)+portInfo(d,n).media); }
 }
 function cShowTrunk(d,o){
-  const tp=[]; for(let n=1;n<=NPORTS;n++){ const p=d.ports[n]; if(p.mode==='trunk' && !p.shut && CONNECTED.includes(n)) tp.push(n); }
+  const tp=[]; for(const n of plist(d)){ const p=d.ports[n]; if(p.mode==='trunk' && !p.shut && isConn(d,n)) tp.push(n); }
   if(!tp.length) return;
   const e=ciscoEff(d);
   o.push('','Port        Mode             Encapsulation  Status        Native vlan');
-  tp.forEach(n=>o.push(pad(cShort(n),12)+pad('on',17)+pad('802.1q',15)+pad('trunking',14)+d.ports[n].native));
+  tp.forEach(n=>o.push(pad(cShort(d,n),12)+pad('on',17)+pad('802.1q',15)+pad('trunking',14)+d.ports[n].native));
   o.push('','Port        Vlans allowed on trunk');
-  tp.forEach(n=>{ const p=d.ports[n]; o.push(pad(cShort(n),12)+(p.allowed==='all'?'1-4094':(p.allowed.length?compress(p.allowed):'none'))); });
+  tp.forEach(n=>{ const p=d.ports[n]; o.push(pad(cShort(d,n),12)+(p.allowed==='all'?'1-4094':(p.allowed.length?compress(p.allowed):'none'))); });
   o.push('','Port        Vlans allowed and active in management domain');
-  tp.forEach(n=>{ const p=e.ports[n]; const v=uniqSort([...(p.untagged?[p.untagged]:[]),...p.tagged]); o.push(pad(cShort(n),12)+(v.length?compress(v):'none')); });
+  tp.forEach(n=>{ const p=e.ports[n]; const v=uniqSort([...(p.untagged?[p.untagged]:[]),...p.tagged]); o.push(pad(cShort(d,n),12)+(v.length?compress(v):'none')); });
   o.push('','Port        Vlans in spanning tree forwarding state and not pruned');
-  tp.forEach(n=>{ const p=e.ports[n]; const v=uniqSort([...(p.untagged?[p.untagged]:[]),...p.tagged]); o.push(pad(cShort(n),12)+(v.length?compress(v):'none')); });
+  tp.forEach(n=>{ const p=e.ports[n]; const v=uniqSort([...(p.untagged?[p.untagged]:[]),...p.tagged]); o.push(pad(cShort(d,n),12)+(v.length?compress(v):'none')); });
 }
 function cShowIpBrief(d,o){
   const e=ciscoEff(d);
@@ -353,27 +486,27 @@ function cShowIpBrief(d,o){
   for(const id of Object.keys(d.svis).map(Number).sort((a,b)=>a-b)){ const s=d.svis[id];
     const st = s.shut ? 'administratively down' : (d.vlans[id]?'up':'down'); const pr = !s.shut && d.vlans[id] && vlanLineUp(e,id) ? 'up':'down';
     o.push(pad('Vlan'+id,23)+pad(s.ip||'unassigned',16)+'YES '+pad(s.ip?'manual':'unset',7)+pad(st,22)+pr); }
-  for(let n=1;n<=NPORTS;n++){ const p=d.ports[n]; const c=CONNECTED.includes(n);
-    o.push(pad(cName(n),23)+pad('unassigned',16)+'YES '+pad('unset',7)+pad(p.shut?'administratively down':(c?'up':'down'),22)+(!p.shut&&c?'up':'down')); }
+  for(const n of plist(d)){ const p=d.ports[n]; const c=isConn(d,n);
+    o.push(pad(cName(d,n),23)+pad('unassigned',16)+'YES '+pad('unset',7)+pad(p.shut?'administratively down':(c?'up':'down'),22)+(!p.shut&&c?'up':'down')); }
 }
 function cShowIf(d,rest,o){
-  let m=rest.trim().match(/^(.*?)\s+(switchport)$/i); const ifs = m ? m[1] : rest.trim(); const n=cParseOne(ifs);
+  let m=rest.trim().match(/^(.*?)\s+(switchport)$/i); const ifs = m ? m[1] : rest.trim(); const n=cParseOne(d,ifs);
   if(n==null){ o.push("% Invalid input detected at '^' marker."); return; }
   const p=d.ports[n];
   if(m){ const vn=v=>v+' ('+(d.vlans[v]?d.vlans[v].name:'Inactive')+')';
-    o.push('Name: '+cShort(n),'Switchport: Enabled','Administrative Mode: '+(p.mode==='trunk'?'trunk':p.mode==='access'?'static access':'dynamic auto'),
+    o.push('Name: '+cShort(d,n),'Switchport: Enabled','Administrative Mode: '+(p.mode==='trunk'?'trunk':p.mode==='access'?'static access':'dynamic auto'),
       'Operational Mode: '+(p.shut?'down':p.mode==='trunk'?'trunk':'static access'),'Administrative Trunking Encapsulation: dot1q',
       'Negotiation of Trunking: '+(p.nonego||p.mode==='access'?'Off':'On'),'Access Mode VLAN: '+vn(p.accessVlan),'Trunking Native Mode VLAN: '+vn(p.native),
       'Trunking VLANs Enabled: '+(p.allowed==='all'?'ALL':(p.allowed.length?compress(p.allowed):'NONE'))); return; }
   const st=cIfStatus(d,n), up=st==='connected';
-  o.push(cName(n)+' is '+(p.shut?'administratively down':up?'up':'down')+', line protocol is '+(up?'up (connected)':'down ('+st+')'),
+  o.push(cName(d,n)+' is '+(p.shut?'administratively down':up?'up':'down')+', line protocol is '+(up?'up (connected)':'down ('+st+')'),
     '  Hardware is Gigabit Ethernet, address is 6c13.d5a2.'+(1000+n).toString(16),(p.desc?'  Description: '+p.desc:'  (ingen beskrivning)'),
-    '  MTU 1500 bytes, BW '+(up?'1000000':'10000')+' Kbit/sec, DLY 10 usec,', '  '+(up?'Full-duplex, 1000Mb/s':'Auto-duplex, Auto-speed')+', media type is '+(n<=24?'10/100/1000BaseTX':'SFP'));
+    '  MTU 1500 bytes, BW '+(up?'1000000':'10000')+' Kbit/sec, DLY 10 usec,', '  '+(up?'Full-duplex, 1000Mb/s':'Auto-duplex, Auto-speed')+', media type is '+portInfo(d,n).media);
 }
 function cShowRunIf(d,rest,o){
-  const n=cParseOne(rest); const m=String(rest).trim().match(/^vl(?:an?)?\s*(\d+)$/i);
+  const n=cParseOne(d,rest); const m=String(rest).trim().match(/^vl(?:an?)?\s*(\d+)$/i);
   let L;
-  if(n!=null) L=['interface '+cName(n),...ciscoIfLines(d.ports[n])];
+  if(n!=null) L=['interface '+cName(d,n),...ciscoIfLines(d.ports[n])];
   else if(m && d.svis[+m[1]]){ const s=d.svis[+m[1]]; L=['interface Vlan'+m[1]]; if(s.desc)L.push(' description '+s.desc); L.push(s.ip?' ip address '+s.ip+' '+s.mask:' no ip address'); if(s.shut)L.push(' shutdown'); }
   else { o.push("% Invalid input detected at '^' marker."); return; }
   o.push('Building configuration...','','Current configuration : '+(L.join('\n').length+10)+' bytes','!',...L,'end');
@@ -384,7 +517,7 @@ function cShowStp(d,o){
     'Portfast Default                        is disabled','PortFast BPDU Guard Default             is disabled','Portfast BPDU Filter Default            is disabled','Loopguard Default                       is disabled','',
     'Name                   Blocking Listening Learning Forwarding STP Active','---------------------- -------- --------- -------- ---------- ----------');
   let tot=0, cnt=0;
-  for(const id of Object.keys(d.vlans).map(Number).sort((a,b)=>a-b)){ const f=CONNECTED.filter(n=>!e.ports[n].disabled && carriesVlan(e.ports[n],id)).length;
+  for(const id of Object.keys(d.vlans).map(Number).sort((a,b)=>a-b)){ const f=e.conn.filter(n=>!e.ports[n].disabled && carriesVlan(e.ports[n],id)).length;
     if(!f) continue; cnt++; tot+=f; o.push(pad('VLAN'+String(id).padStart(4,'0'),23)+pad('       0',9)+pad('        0',10)+pad('       0',9)+String(f).padStart(10)+String(f).padStart(11)); }
   o.push('---------------------- -------- --------- -------- ---------- ----------', pad(cnt+' vlans',23)+pad('       0',9)+pad('        0',10)+pad('       0',9)+String(tot).padStart(10)+String(tot).padStart(11));
 }
@@ -398,7 +531,7 @@ function doPing(d,target,o){
   } else {
     if(ok) o.push(target+' is alive, time = 1 ms'); else { o.push('Request timed out.'); o.delay=1500; }
   }
-  if(ok && !ownIp(d,target)) d.flags.pingOk=true;
+  if(ok && !ownIp(d,target)){ d.flags.pingOk=true; d.flags.pinged=Object.assign({},d.flags.pinged,{[target]:true}); }
 }
 function cShowFlag(k){ return d=>{ d.flags.shows[k]=true; }; }
 
@@ -416,7 +549,7 @@ C.priv=[
   D('exit','Logga ut',(d,a,o)=>{ d.mode='user'; o.push('',d.hostname+' con0 is now available','','Press RETURN to get started.'); }),
   D('show running-config','Aktuell konfiguration (RAM)',(d,a,o)=>{ d.flags.shows.run=true; o.push(...ciscoRun(d)); }),
   D('show running-config interface <rest>','Ett interface',(d,a,o,l,r)=>{ d.flags.shows.run=true; cShowRunIf(d,r,o); }),
-  D('show startup-config','Sparad konfiguration (NVRAM)',(d,a,o)=>{ if(!d.startup){ o.push('startup-config is not present'); return; } const t=ciscoFactory(); Object.assign(t,JSON.parse(d.startup)); o.push(...ciscoRun(t).slice(2)); }),
+  D('show startup-config','Sparad konfiguration (NVRAM)',(d,a,o)=>{ if(!d.startup){ o.push('startup-config is not present'); return; } const t=ciscoFactory(d.hw.model); Object.assign(t,JSON.parse(d.startup)); t.hw=d.hw; hwReconcile(t); o.push(...ciscoRun(t).slice(2)); }),
   D('show vlan brief','VLAN-översikt',(d,a,o)=>{ d.flags.shows.vlan=true; cShowVlan(d,o); }),
   D('show vlan','VLAN-översikt',(d,a,o)=>{ d.flags.shows.vlan=true; cShowVlan(d,o); }),
   D('show vlan id <vlan>','En VLAN',(d,a,o)=>{ d.flags.shows.vlan=true; cShowVlan(d,o,+a[0]); }),
@@ -429,6 +562,8 @@ C.priv=[
     if(d.rsa) o.push('SSH Enabled - version '+(d.sshv2?'2.0':'1.99'),'Authentication methods:publickey,keyboard-interactive,password','Authentication timeout: 120 secs; Authentication retries: 3','Minimum expected Diffie Hellman key size : 2048 bits','IOS Keys in SECSH format(ssh-rsa, base64 encoded): '+d.hostname);
     else o.push('SSH Disabled - version 1.99','%Please create RSA keys to enable SSH (and of atleast 768 bits for SSH v2).'); }),
   D('show version','Version',(d,a,o)=>cShowVersion(d,o)),
+  D('show module','Moduler i chassit',(d,a,o)=>cShowModule(d,o)),
+  D('show ip route','Routingtabell',(d,a,o)=>cShowRoute(d,o)),
   D('show spanning-tree summary','Spanning tree-sammanfattning',(d,a,o)=>{ d.flags.shows.stp=true; cShowStp(d,o); }),
   D('show spanning-tree','Spanning tree',(d,a,o)=>{ d.flags.shows.stp=true; cShowStp(d,o); }),
   D('show ntp associations','NTP-servrar',(d,a,o)=>{ if(!d.ntp.length){ o.push('%NTP is not enabled.'); return; }
@@ -512,8 +647,12 @@ C.config=[
   D('interface range <rest>','Flera interface samtidigt',(d,a,o,l,r)=>cInterface(d,r,o,true)),
   D('interface vlan <num>','VLAN-interface (SVI) för management',(d,a,o)=>cEnterSvi(d,+a[0],o)),
   D('no interface vlan <num>','Ta bort SVI',(d,a,o)=>{ if(a[0]==='1'){ o.push('% Not allowed to delete Vlan1'); return; } delete d.svis[+a[0]]; }),
-  D('default interface <rest>','Återställ interface till fabriksinställning',(d,a,o,l,r)=>{ const L=cParseRange(r); if(!L){ o.push("% Invalid input detected at '^' marker."); return; }
-    L.forEach(n=>{ d.ports[n]=ciscoPortDefault(); o.push('Interface '+cName(n)+' set to default configuration'); }); }),
+  D('default interface <rest>','Återställ interface till fabriksinställning',(d,a,o,l,r)=>{ const L=cParseRange(d,r); if(!L){ o.push("% Invalid input detected at '^' marker."); return; }
+    L.forEach(n=>{ d.ports[n]=ciscoPortDefault(); o.push('Interface '+cName(d,n)+' set to default configuration'); }); }),
+  D('ip routing','Slå på routing mellan VLAN (lager 3)',d=>{ d.ipRouting=true; }),
+  D('no ip routing','',d=>{ d.ipRouting=false; }),
+  D('ip route <ip> <ip> <ip>','Statisk route: nät mask nästa-hopp',(d,a,o)=>{ const r=parseRoute(a.join(' ')); if(!r){ o.push('%Inconsistent address and mask'); return; } d.routes=(d.routes||[]).filter(x=>!(x.net===r.net&&x.mask===r.mask)); d.routes.push(r); }),
+  D('no ip route <ip> <ip> <ip>','',(d,a)=>{ const r=parseRoute(a.join(' ')); if(r) d.routes=(d.routes||[]).filter(x=>!(x.net===r.net&&x.mask===r.mask)); }),
   D('ip default-gateway <ip>','Standardgateway för management',(d,a,o)=>{ if(!ipOk(a[0])){ o.push("% Invalid input detected at '^' marker."); return; } d.gw=a[0]; }),
   D('no ip default-gateway','',d=>{ d.gw=''; }),
   D('line console <num>','Konsolporten',(d,a,o)=>cLine(d,'con',+a[0],null,o)),
@@ -552,14 +691,14 @@ C.if=[
   D('switchport trunk native vlan <vlan>','Otaggad VLAN på trunken',(d,a)=>{ cPorts(d).forEach(p=>p.native=+a[0]); }),
   D('no switchport trunk native vlan','',d=>{ cPorts(d).forEach(p=>p.native=1); }),
   D('switchport trunk encapsulation <word>','(Behövs inte på Catalyst 9200 – bara 802.1Q finns)',(d,a,o)=>{ o.push("% Invalid input detected at '^' marker.",'(Tips: Catalyst 9200 kan bara 802.1Q, så kommandot finns inte. På äldre 3560/3750 krävs det före "switchport mode trunk".)'); }),
-  D('switchport nonegotiate','Stäng av DTP-förhandling',(d,a,o)=>{ for(const n of d.ctx.ports){ const p=d.ports[n]; if(!p.mode){ o.push("Command rejected: Conflict between 'nonegotiate' and 'dynamic' status on this interface: "+cShort(n)+'.'); continue; } p.nonego=true; } }),
+  D('switchport nonegotiate','Stäng av DTP-förhandling',(d,a,o)=>{ for(const n of d.ctx.ports){ const p=d.ports[n]; if(!p.mode){ o.push("Command rejected: Conflict between 'nonegotiate' and 'dynamic' status on this interface: "+cShort(d,n)+'.'); continue; } p.nonego=true; } }),
   D('no switchport nonegotiate','',d=>{ cPorts(d).forEach(p=>p.nonego=false); }),
   D('shutdown','Stäng av porten',(d,a,o)=>{ for(const n of d.ctx.ports){ const p=d.ports[n]; if(!p.shut){ p.shut=true; cLinkLog(d,o,n,true); } } }),
   D('no shutdown','Aktivera porten',(d,a,o)=>{ for(const n of d.ctx.ports){ const p=d.ports[n]; if(p.shut){ p.shut=false; cLinkLog(d,o,n,false); } } }),
   D('spanning-tree portfast','Ändport – gå direkt till forwarding',(d,a,o)=>{ cPorts(d).forEach(p=>p.portfast=true);
     o.push('%Warning: portfast should only be enabled on ports connected to a single',' host. Connecting hubs, concentrators, switches, bridges, etc... to this',' interface  when portfast is enabled, can cause temporary bridging loops.',' Use with CAUTION','');
     if(d.ctx.range) o.push('%Portfast will be configured in '+d.ctx.ports.length+' interfaces due to the range command',' but will only have effect when the interfaces are in a non-trunking mode.');
-    else o.push('%Portfast has been configured on '+cName(d.ctx.ports[0])+' but will only',' have effect when the interface is in a non-trunking mode.'); }),
+    else o.push('%Portfast has been configured on '+cName(d,d.ctx.ports[0])+' but will only',' have effect when the interface is in a non-trunking mode.'); }),
   D('no spanning-tree portfast','',d=>{ cPorts(d).forEach(p=>p.portfast=false); }),
   D('spanning-tree bpduguard enable','Stäng porten om en switch kopplas in',d=>{ cPorts(d).forEach(p=>p.bpdu=true); }),
   D('spanning-tree bpduguard disable','',d=>{ cPorts(d).forEach(p=>p.bpdu=false); }),
@@ -631,16 +770,17 @@ function ciscoDefsFor(d){ return C[d.mode]; }
 
 /* ======================= ARUBA AOS-S (2930F) ======================= */
 function arubaPortDefault(){ return {name:'',disabled:false,edge:false,bpdu:false}; }
-function arubaFactory(){
-  const ports={}; for(let n=1;n<=NPORTS;n++) ports[n]=arubaPortDefault();
-  return {vendor:'aruba',hostname:'Aruba-2930F-24G-4SFPP',vlans:{1:{name:'DEFAULT_VLAN',untagged:range(1,NPORTS),tagged:[],ip:'dhcp',mask:''}},ports,
+function arubaFactory(model){
+  model=model||'a2930'; const hw={model, slots:Object.assign({},HW[model].def||{})};
+  const d={vendor:'aruba',hw,hostname:model==='a2930'?'Aruba-2930F-24G-4SFPP':'Aruba-5406Rzl2',vlans:{1:{name:'DEFAULT_VLAN',untagged:[],tagged:[],ip:'dhcp',mask:''}},ports:{},ipRouting:false,routes:[],
     mgrUser:'',mgrPass:'',operUser:'',operPass:'',telnet:true,ssh:true,sshKey:true,web:true,banner:'',gw:'',stp:false,sntp:[],sntpUnicast:false,timesync:'',tz:0,dst:'',idle:0,
     mode:'mgr',ctx:null,pending:null,startup:null,flags:{shows:{}}};
+  hwReconcile(d); return d;
 }
 function arubaEff(dev){
-  const e={vendor:'aruba',hostname:dev.hostname,hostnameSet:dev.hostname!=='Aruba-2930F-24G-4SFPP',vlans:{},ports:{},mgmt:[],gw:dev.gw};
+  const e={vendor:'aruba',hostname:dev.hostname,hostnameSet:!/^Aruba-(2930F-24G-4SFPP|5406Rzl2)$/.test(dev.hostname),vlans:{},ports:{},mgmt:[],gw:dev.gw,fixed:!isChassis(dev),conn:plist(dev).filter(n=>isConn(dev,n)),hw:dev.hw,ipRouting:!!dev.ipRouting};
   for(const id in dev.vlans) e.vlans[id]=dev.vlans[id].name;
-  for(let n=1;n<=NPORTS;n++){ let untagged=null; const tagged=[];
+  for(const n of plist(dev)){ let untagged=null; const tagged=[];
     for(const id in dev.vlans){ const V=dev.vlans[id]; if(V.untagged.includes(n)) untagged=+id; if(V.tagged.includes(n)) tagged.push(+id); }
     const p=dev.ports[n]; e.ports[n]={untagged,tagged:tagged.sort((a,b)=>a-b),trunk:tagged.length>0,disabled:p.disabled,edge:p.edge,bpdu:p.bpdu,desc:p.name,access:true}; }
   for(const id in dev.vlans){ const V=dev.vlans[id]; if(V.ip && V.ip!=='dhcp') e.mgmt.push({vlan:+id,ip:V.ip,mask:V.mask,adminUp:true}); }
@@ -662,7 +802,12 @@ function aTag(d,v,ports){ const V=d.vlans[v]; for(const n of ports){ V.untagged=
 function aNoUntag(d,v,ports){ const V=d.vlans[v]; for(const n of ports){ if(!V.untagged.includes(n)) continue; V.untagged=V.untagged.filter(x=>x!==n); if(v!==1) aFix(d,n); } }
 function aNoTag(d,v,ports){ const V=d.vlans[v]; for(const n of ports){ V.tagged=V.tagged.filter(x=>x!==n); aFix(d,n); } }
 function aEnsure(d,v){ if(!d.vlans[v]) d.vlans[v]={name:'VLAN'+v,untagged:[],tagged:[],ip:'',mask:''}; return d.vlans[v]; }
-function aPorts(s,o){ const L=parseNumList(s,1,NPORTS); if(!L) o.push('Module not present for port or invalid port: '+s); return L; }
+function aPorts(d,s,o){ let L=null;
+  if(!isChassis(d)) L=parseNumList(s,1,NPORTS);
+  else { const t=portTable(d); L=[]; for(const part of String(s).split(',')){ const m=part.trim().toUpperCase().match(/^([A-H])(\d+)(?:-([A-H])?(\d+))?$/); if(!m || (m[3]&&m[3]!==m[1])){ L=null; break; }
+      const a=+m[2], b=m[4]?+m[4]:a; if(b<a){ L=null; break; } for(let i=a;i<=b;i++){ const n=t.byShort[(m[1]+i).toLowerCase()]; if(n==null){ L=null; break; } L.push(n); } if(!L) break; }
+    if(L) L=uniqSort(L); }
+  if(!L) o.push('Module not present for port or invalid port: '+s); return L; }
 function aIp(rest){ rest=rest.trim(); if(/^dhcp-bootp$/i.test(rest)) return {ip:'dhcp',mask:''};
   let m=rest.match(/^(\S+)\/(\d+)$/); if(m && ipOk(m[1]) && +m[2]>=1 && +m[2]<=32) return {ip:m[1],mask:len2mask(+m[2])};
   m=rest.match(/^(\S+)\s+(\S+)$/); if(m && ipOk(m[1]) && maskOk(m[2])) return {ip:m[1],mask:m[2]}; return null; }
@@ -679,8 +824,8 @@ function aBanner(d,rest,o){ rest=rest.trim(); if(!rest){ o.push('Incomplete inpu
   const cont=(inp)=>{ const i=inp.indexOf(delim); if(i>=0){ lines.push(inp.slice(0,i)); d.banner=lines.join('\n').trim(); } else { lines.push(inp); d.pending={prompt:'',fn:cont}; } };
   d.pending={prompt:'',fn:cont}; }
 function aSave(d){ d.startup=snapshot(d); }
-function aLoadStartup(d){ const f=arubaFactory(); if(d.startup) Object.assign(f,JSON.parse(d.startup));
-  const keep={startup:d.startup,flags:d.flags}; for(const k of Object.keys(d)) delete d[k]; Object.assign(d,f,keep); d.mode='mgr'; d.ctx=null; d.pending=null; }
+function aLoadStartup(d){ const f=arubaFactory(d.hw.model); if(d.startup) Object.assign(f,JSON.parse(d.startup));
+  const keep={startup:d.startup,flags:d.flags,hw:d.hw}; for(const k of Object.keys(d)) delete d[k]; Object.assign(d,f,keep); hwReconcile(d); d.mode='mgr'; d.ctx=null; d.pending=null; }
 function aReload(d,o){
   const go=()=>{ d.pending={prompt:'This command will reboot the device. Any unsaved configuration will be lost.\nContinue [y/n]? ',fn:(inp,out)=>{ if(!/^y/i.test(inp.trim())) return; aLoadStartup(d);
     out.push('','Rebooting the system...','','ROM information:','  Build directory: /ws/swbuildm/rel_tacoma_qaoff/code/build/lvm','  Build date:      Jan 12 2024','','Booting Primary Software Image...','','Press any key to continue'); }}; };
@@ -691,13 +836,13 @@ function aShowVlans(d,o){
     '  VLAN ID Name                             | Status     Voice Jumbo','  ------- -------------------------------- + ---------- ----- -----');
   for(const id of Object.keys(d.vlans).map(Number).sort((a,b)=>a-b)) o.push('  '+pad(id,8)+pad(d.vlans[id].name,33)+'| '+pad('Port-based',11)+pad('No',6)+'No');
 }
-function aPortUp(d,n){ return !d.ports[n].disabled && CONNECTED.includes(n); }
+function aPortUp(d,n){ return !d.ports[n].disabled && isConn(d,n); }
 function aShowVlan(d,v,o){ const V=d.vlans[v]; if(!V){ o.push('VLAN '+v+' not found.'); return; }
   o.push('',' Status and Counters - VLAN Information - VLAN '+v,'','  VLAN ID : '+v,'  Name : '+V.name,'  Status : Port-based','  Voice : No','  Jumbo : No','',
     '  Port Information Mode     Unknown VLAN Status','  ---------------- -------- ------------ ----------');
   const rows=V.untagged.map(n=>[n,'Untagged']).concat(V.tagged.map(n=>[n,'Tagged'])).sort((a,b)=>a[0]-b[0]);
-  rows.forEach(([n,m])=>o.push('  '+pad(n,17)+pad(m,9)+pad('Learn',13)+(aPortUp(d,n)?'Up':'Down'))); }
-function aShowVlanPorts(d,s,o,detail){ const L=aPorts(s,o); if(!L) return;
+  rows.forEach(([n,m])=>o.push('  '+pad(portInfo(d,n).short,17)+pad(m,9)+pad('Learn',13)+(aPortUp(d,n)?'Up':'Down'))); }
+function aShowVlanPorts(d,s,o,detail){ const L=aPorts(d,s,o); if(!L) return;
   o.push('',' Status and Counters - VLAN Information - for ports '+s,'',
     '  VLAN ID Name                 | Status     Voice Jumbo'+(detail?' Mode':''),'  ------- -------------------- + ---------- ----- -----'+(detail?' --------':''));
   for(const id of Object.keys(d.vlans).map(Number).sort((a,b)=>a-b)){ const V=d.vlans[id];
@@ -705,8 +850,8 @@ function aShowVlanPorts(d,s,o,detail){ const L=aPorts(s,o); if(!L) return;
     o.push('  '+pad(id,8)+pad(V.name,21)+'| '+pad('Port-based',11)+pad('No',6)+pad('No',6)+(detail?(u?'Untagged':'Tagged'):'')); } }
 function aShowIfBrief(d,o){
   o.push('',' Status and Counters - Port Status','','                          | Intrusion                           Flow  Bcast','  Port         Type       | Alert     Enabled Status Mode       Ctrl  Limit','  ------------ ---------- + --------- ------- ------ ---------- ----- ------');
-  for(let n=1;n<=NPORTS;n++){ const p=d.ports[n]; const up=aPortUp(d,n);
-    o.push('  '+pad(n,13)+pad(n<=24?'100/1000T':(CONNECTED.includes(n)?'SFP+SR':''),11)+'| '+pad('No',10)+pad(p.disabled?'No':'Yes',8)+pad(up?'Up':'Down',7)+pad(up?'1000FDx':'1000FDx',11)+pad('off',6)+'0'); } }
+  for(const n of plist(d)){ const p=d.ports[n]; const up=aPortUp(d,n);
+    o.push('  '+pad(portInfo(d,n).short,13)+pad(portInfo(d,n).media,11)+'| '+pad('No',10)+pad(p.disabled?'No':'Yes',8)+pad(up?'Up':'Down',7)+pad(up?'1000FDx':'1000FDx',11)+pad('off',6)+'0'); } }
 function aShowIp(d,o){
   o.push('',' Internet (IP) Service','','  IP Routing : Disabled','','  Default Gateway : '+d.gw,'  Default TTL     : 64','  Arp Age         : 20','  Domain Suffix   :','  DNS server      :','',
     '                     |                                            Proxy ARP','  VLAN               | IP Config  IP Address      Subnet Mask     Std Local','  ------------------ + ---------- --------------- --------------- -----------');
@@ -714,25 +859,28 @@ function aShowIp(d,o){
     o.push('  '+pad(V.name,19)+'| '+pad(V.ip==='dhcp'?'DHCP/Bootp':V.ip?'Manual':'Disabled',11)+pad(V.ip==='dhcp'?'':V.ip,16)+pad(V.ip==='dhcp'?'':V.mask,16)+(V.ip&&V.ip!=='dhcp'?'No  No':'')); } }
 function arubaRun(d,clean){
   const L=[];
-  if(!clean) L.push('Running configuration:','','; JL253A Configuration Editor; Created on release #WC.16.11.0012','; Ver #14:41.44.00.04.19.02.13.98.82.34.61.18.28.f3.84.9c.63.ff.37.27:05');
-  L.push('hostname "'+d.hostname+'"'); if(!clean) L.push('module 1 type jl253a');
+  const core=isChassis(d);
+  if(!clean) L.push('Running configuration:','','; '+(core?'J9850A':'JL253A')+' Configuration Editor; Created on release #'+(core?'KB':'WC')+'.16.11.0012','; Ver #14:41.44.00.04.19.02.13.98.82.34.61.18.28.f3.84.9c.63.ff.37.27:05');
+  L.push('hostname "'+d.hostname+'"'); if(!clean && !core) L.push('module 1 type jl253a');
   if(d.idle) L.push('console idle-timeout '+d.idle);
   if(d.banner) L.push('banner motd "'+d.banner.replace(/\n/g,' ')+'"');
   if(d.dst) L.push('time daylight-time-rule '+d.dst); if(d.tz) L.push('time timezone '+d.tz);
   if(d.sntpUnicast) L.push('sntp unicast'); d.sntp.forEach(s=>L.push('sntp server priority '+s.p+' '+s.ip)); if(d.timesync) L.push('timesync '+d.timesync);
   if(!d.telnet) L.push('no telnet-server'); if(!d.ssh) L.push('no ip ssh'); if(!d.web) L.push('no web-management');
   if(d.gw) L.push('ip default-gateway '+d.gw);
-  for(let n=1;n<=NPORTS;n++){ const p=d.ports[n]; if(!p.name && !p.disabled) continue; L.push('interface '+n); if(p.name) L.push('   name "'+p.name+'"'); if(p.disabled) L.push('   disable'); L.push('   exit'); }
+  (d.routes||[]).forEach(r=>L.push('ip route '+r.net+' '+r.mask+' '+r.gw));
+  if(d.ipRouting) L.push('ip routing');
+  for(const n of plist(d)){ const p=d.ports[n]; if(!p.name && !p.disabled) continue; L.push('interface '+portInfo(d,n).short); if(p.name) L.push('   name "'+p.name+'"'); if(p.disabled) L.push('   disable'); L.push('   exit'); }
   if(!clean) L.push('snmp-server community "public" unrestricted');
   for(const id of Object.keys(d.vlans).map(Number).sort((a,b)=>a-b)){ const V=d.vlans[id];
     L.push('vlan '+id,'   name "'+V.name+'"');
-    if(V.untagged.length) L.push('   untagged '+compress(V.untagged));
-    if(V.tagged.length) L.push('   tagged '+compress(V.tagged));
-    if(id===1){ const not=range(1,NPORTS).filter(n=>!V.untagged.includes(n)&&!V.tagged.includes(n)); if(not.length) L.push('   no untagged '+compress(not)); }
+    if(V.untagged.length) L.push('   untagged '+fmtList(d,V.untagged));
+    if(V.tagged.length) L.push('   tagged '+fmtList(d,V.tagged));
+    if(id===1){ const not=plist(d).filter(n=>!V.untagged.includes(n)&&!V.tagged.includes(n)); if(not.length) L.push('   no untagged '+fmtList(d,not)); }
     L.push(V.ip==='dhcp'?'   ip address dhcp-bootp':V.ip?'   ip address '+V.ip+' '+V.mask:'   no ip address','   exit'); }
   if(d.stp) L.push('spanning-tree');
-  const edge=range(1,NPORTS).filter(n=>d.ports[n].edge), bp=range(1,NPORTS).filter(n=>d.ports[n].bpdu);
-  if(edge.length) L.push('spanning-tree '+compress(edge)+' admin-edge-port'); if(bp.length) L.push('spanning-tree '+compress(bp)+' bpdu-protection');
+  const edge=plist(d).filter(n=>d.ports[n].edge), bp=plist(d).filter(n=>d.ports[n].bpdu);
+  if(edge.length) L.push('spanning-tree '+fmtList(d,edge)+' admin-edge-port'); if(bp.length) L.push('spanning-tree '+fmtList(d,bp)+' bpdu-protection');
   if(d.mgrPass) L.push(clean?'; password manager user-name '+(d.mgrUser||'manager')+' plaintext <lösenord>   (lösenord sparas inte i klartext)':'password manager');
   if(d.operPass && !clean) L.push('password operator');
   return L;
@@ -748,7 +896,7 @@ A.mgr=[
   D('configure terminal','Gå till konfigurationsläge',(d,a,o)=>{ d.mode='config'; d.ctx=null; aCfgFlag(d); }),
   D('enable','(redan i manager-läge)',()=>{}),
   D('show running-config','Aktuell konfiguration',(d,a,o)=>{ d.flags.shows.run=true; o.push(...arubaRun(d)); }),
-  D('show config','Sparad konfiguration (startup)',(d,a,o)=>{ if(!d.startup){ o.push('Startup configuration: (tom – fabriksinställning)'); return; } const t=arubaFactory(); Object.assign(t,JSON.parse(d.startup)); const L=arubaRun(t); L[0]='Startup configuration:'; o.push(...L); }),
+  D('show config','Sparad konfiguration (startup)',(d,a,o)=>{ if(!d.startup){ o.push('Startup configuration: (tom – fabriksinställning)'); return; } const t=arubaFactory(d.hw.model); Object.assign(t,JSON.parse(d.startup)); t.hw=d.hw; hwReconcile(t); const L=arubaRun(t); L[0]='Startup configuration:'; o.push(...L); }),
   D('show vlans','VLAN-översikt',(d,a,o)=>{ d.flags.shows.vlan=true; aShowVlans(d,o); }),
   D('show vlans <vlan>','Portar i en VLAN',(d,a,o)=>{ d.flags.shows.vlan=true; aShowVlan(d,+a[0],o); }),
   D('show vlans ports <plist>','VLAN per port',(d,a,o)=>{ d.flags.shows.vlan=true; d.flags.shows.trunk=true; aShowVlanPorts(d,a[0],o,false); }),
@@ -756,9 +904,11 @@ A.mgr=[
   D('show interfaces brief','Portstatus',(d,a,o)=>{ d.flags.shows.status=true; aShowIfBrief(d,o); }),
   D('show ip','IP-konfiguration',(d,a,o)=>{ d.flags.shows.ip=true; aShowIp(d,o); }),
   D('show ip ssh','SSH-status',(d,a,o)=>{ d.flags.shows.ssh=true; o.push('','  SSH Enabled     : '+(d.ssh?'Yes':'No ')+'                 Secure Copy Enabled : No','  TCP Port Number : 22                  Timeout (sec)       : 120','  Host Key Type   : RSA                 Host Key/Curve Size : 2048','','  Telnet Server   : '+(d.telnet?'Enabled':'Disabled')+'   (från "show telnet")'); }),
-  D('show system','Systeminformation',(d,a,o)=>{ o.push('',' Status and Counters - General System Information','','  System Name        : '+d.hostname,'  System Contact     :','  System Location    :','','  MAC Age Time (sec) : 300','','  Time Zone          : '+d.tz,'  Daylight Time Rule : '+(d.dst||'None'),'','  Software revision  : WC.16.11.0012        Base MAC Addr      : 9c8cd8-3a1b40','  ROM Version        : WC.16.01.0008        Serial Number      : CN0AKZB0FH','','  Up Time            : 2 hours              Memory   - Total   : 339,684,864','  CPU Util (%)       : 2                               Free    : 211,436,248'); }),
-  D('show version','Version',(d,a,o)=>{ o.push('Image stamp:    /ws/swbuildm/rel_tacoma_qaoff/code/build/lvm(swbuildm_rel_tacoma_qaoff_rel_tacoma)','                Jan 12 2024 10:21:05','                WC.16.11.0012','                1022','Boot Image:     Primary','','Boot ROM Version:    WC.16.01.0008','Active Boot ROM:     Primary'); }),
-  D('show spanning-tree','Spanning tree',(d,a,o)=>{ d.flags.shows.stp=true; o.push('',' Multiple Spanning Trees (MST) Information','','  STP Enabled   : '+(d.stp?'Yes':'No'),'  Force Version : MSTP-operation','','  Admin Edge Ports : '+(compress(range(1,NPORTS).filter(n=>d.ports[n].edge))||'-'),'  BPDU Protected   : '+(compress(range(1,NPORTS).filter(n=>d.ports[n].bpdu))||'-')); }),
+  D('show system','Systeminformation',(d,a,o)=>{ o.push('',' Status and Counters - General System Information','','  System Name        : '+d.hostname,'  System Contact     :','  System Location    :','','  MAC Age Time (sec) : 300','','  Time Zone          : '+d.tz,'  Daylight Time Rule : '+(d.dst||'None'),'','  Software revision  : '+(isChassis(d)?'KB':'WC')+'.16.11.0012        Base MAC Addr      : 9c8cd8-3a1b40','  ROM Version        : WC.16.01.0008        Serial Number      : CN0AKZB0FH','','  Up Time            : 2 hours              Memory   - Total   : 339,684,864','  CPU Util (%)       : 2                               Free    : 211,436,248'); }),
+  D('show modules','Moduler i chassit',(d,a,o)=>aShowModules(d,o)),
+  D('show ip route','Routingtabell',(d,a,o)=>aShowRoute(d,o)),
+  D('show version','Version',(d,a,o)=>{ o.push('Image stamp:    /ws/swbuildm/rel_tacoma_qaoff/code/build/lvm(swbuildm_rel_tacoma_qaoff_rel_tacoma)','                Jan 12 2024 10:21:05','                '+(isChassis(d)?'KB':'WC')+'.16.11.0012','                1022','Boot Image:     Primary','','Boot ROM Version:    WC.16.01.0008','Active Boot ROM:     Primary'); }),
+  D('show spanning-tree','Spanning tree',(d,a,o)=>{ d.flags.shows.stp=true; o.push('',' Multiple Spanning Trees (MST) Information','','  STP Enabled   : '+(d.stp?'Yes':'No'),'  Force Version : MSTP-operation','','  Admin Edge Ports : '+(fmtList(d,plist(d).filter(n=>d.ports[n].edge))||'-'),'  BPDU Protected   : '+(fmtList(d,plist(d).filter(n=>d.ports[n].bpdu))||'-')); }),
   D('show time','Tid',(d,a,o)=>{ o.push(new Date().toString().slice(0,24)); }),
   D('show sntp','SNTP',(d,a,o)=>{ o.push('',' SNTP Configuration','','  Time Sync Mode: '+(d.timesync==='sntp'?'Sntp':'Disabled'),'  SNTP Mode : '+(d.sntpUnicast?'Unicast':'Disabled'),'  Poll Interval (sec) [720] : 720','','  Priority SNTP Server Address    Protocol Version','  -------- ---------------------- ----------------'); d.sntp.forEach(s=>o.push('  '+pad(s.p,9)+pad(s.ip,23)+'4')); }),
   D('write memory','Spara konfigurationen',d=>aSave(d)),
@@ -767,7 +917,7 @@ A.mgr=[
   D('erase startup-config','Radera sparad konfiguration',(d,a,o)=>{ d.pending={prompt:'Configuration will be deleted and device rebooted, continue [y/n]? ',fn:(inp,out)=>{ if(!/^y/i.test(inp.trim())) return; d.startup=null; aLoadStartup(d); out.push('','Rebooting the system...','','Press any key to continue'); }}; }),
   D('exit','Logga ut',()=>{}),
 ];
-const aPL=(d,s,o)=>aPorts(s,o);
+const aPL=(d,s,o)=>aPorts(d,s,o);
 A.config=[
   D('hostname <rest>','Switchens namn',(d,a,o,l,r)=>{ const h=unq(r); if(!h||h.length>32){ o.push('Invalid input: '+r); return; } d.hostname=h; }),
   D('vlan <vlan>','Skapa/gå in i VLAN',(d,a)=>{ aEnsure(d,+a[0]); d.mode='vlan'; d.ctx={vlan:+a[0]}; }),
@@ -779,11 +929,15 @@ A.config=[
   D('no vlan <vlan> untagged <plist>','',(d,a,o)=>{ const L=aPL(d,a[1],o); if(L && d.vlans[+a[0]]) aNoUntag(d,+a[0],L); }),
   D('no vlan <vlan> tagged <plist>','',(d,a,o)=>{ const L=aPL(d,a[1],o); if(L && d.vlans[+a[0]]) aNoTag(d,+a[0],L); }),
   D('no vlan <vlan> ip address','',(d,a)=>{ const V=d.vlans[+a[0]]; if(V){ V.ip=''; V.mask=''; } }),
-  D('interface <plist>','Gå in på port(ar)',(d,a,o)=>{ const L=aPL(d,a[0],o); if(L){ d.mode='eth'; d.ctx={ports:L,label:compress(L).replace(/,/g,',')}; } }),
+  D('interface <plist>','Gå in på port(ar)',(d,a,o)=>{ const L=aPL(d,a[0],o); if(L){ d.mode='eth'; d.ctx={ports:L,label:fmtList(d,L)}; } }),
   D('interface <plist> name <rest>','Portnamn',(d,a,o,l,r)=>{ const L=aPL(d,a[0],o); if(L) L.forEach(n=>d.ports[n].name=unq(r)); }),
   D('interface <plist> disable','Stäng av port(ar)',(d,a,o)=>{ const L=aPL(d,a[0],o); if(L) L.forEach(n=>d.ports[n].disabled=true); }),
   D('interface <plist> enable','Aktivera port(ar)',(d,a,o)=>{ const L=aPL(d,a[0],o); if(L) L.forEach(n=>d.ports[n].disabled=false); }),
   D('no interface <plist> name','',(d,a,o)=>{ const L=aPL(d,a[0],o); if(L) L.forEach(n=>d.ports[n].name=''); }),
+  D('ip routing','Slå på routing mellan VLAN',d=>{ d.ipRouting=true; }),
+  D('no ip routing','',d=>{ d.ipRouting=false; }),
+  D('ip route <rest>','Statisk route: nät/längd nästa-hopp',(d,a,o,l,r)=>{ const x=parseRoute(r); if(!x){ o.push('Invalid input: '+r); return; } d.routes=(d.routes||[]).filter(y=>!(y.net===x.net&&y.mask===x.mask)); d.routes.push(x); }),
+  D('no ip route <rest>','',(d,a,o,l,r)=>{ const x=parseRoute(r); if(x) d.routes=(d.routes||[]).filter(y=>!(y.net===x.net&&y.mask===x.mask)); }),
   D('ip default-gateway <ip>','Standardgateway',(d,a,o)=>{ if(!ipOk(a[0])){ o.push('Invalid input: '+a[0]); return; } d.gw=a[0]; }),
   D('no ip default-gateway','',d=>{ d.gw=''; }),
   D('password manager','Sätt manager-lösenord (frågar)',d=>aPassPrompt(d,'manager')),
@@ -863,6 +1017,12 @@ function arubaExec(d,line,o){
 function arubaDefsFor(d){ return d.mode==='mgr' ? A.mgr : A[d.mode].concat(A.mgr.filter(x=>x.p.startsWith('show')||x.p.startsWith('write')||x.p.startsWith('ping'))); }
 
 /* ---------- gemensamt API ---------- */
+const DEVICES = {
+  cisco:     {vendor:'cisco', label:'Cisco 9200',  model:'Catalyst 9200L-24T-4G', os:'Cisco IOS-XE', factory:()=>ciscoFactory('c9200'), core:false},
+  aruba:     {vendor:'aruba', label:'Aruba 2930F', model:'Aruba 2930F-24G-4SFP+', os:'Aruba AOS-S', factory:()=>arubaFactory('a2930'), core:false},
+  ciscoCore: {vendor:'cisco', label:'Cisco 9407R', model:'Catalyst 9407R (modulär)', os:'Cisco IOS-XE', factory:()=>ciscoFactory('c9407r'), core:true},
+  arubaCore: {vendor:'aruba', label:'Aruba 5406R', model:'Aruba 5406R zl2 (modulär)', os:'Aruba AOS-S', factory:()=>arubaFactory('a5406r'), core:true},
+};
 const VENDORS = {
   cisco:{name:'Cisco IOS-XE',model:'Catalyst 9200L-24T-4G',factory:ciscoFactory,prompt:ciscoPrompt,defs:ciscoDefsFor,run:ciscoRun},
   aruba:{name:'Aruba AOS-S',model:'Aruba 2930F-24G-4SFP+',factory:arubaFactory,prompt:aPrompt,defs:arubaDefsFor,run:arubaRun},
@@ -951,4 +1111,4 @@ function genAruba(g){
   return L.join('\n');
 }
 
-if(typeof module!=='undefined') module.exports={VENDORS,runLine,eff,applyConfig,genCisco,genAruba,GEN_DEFAULT,helpList,promptOf,snapshot,reach,ciscoFactory,arubaFactory,compress,cRangeStr};
+if(typeof module!=='undefined') module.exports={DEVICES,HW,MODS,hwSetModule,plist,portInfo,VENDORS,runLine,eff,applyConfig,genCisco,genAruba,GEN_DEFAULT,helpList,promptOf,snapshot,reach,ciscoFactory,arubaFactory,compress,cRangeStr};

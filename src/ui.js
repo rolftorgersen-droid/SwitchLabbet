@@ -8,23 +8,28 @@ const VCOL={1:'#8a96a5',10:'#3fb950',20:'#e3a33b',30:'#a371f7',40:'#f778ba',50:'
 const PAL=['#56d4dd','#d2a8ff','#ffa657','#7ee787','#79c0ff','#ff7b72','#e3b341','#f2cc60'];
 const vcol = id => VCOL[id] || PAL[id % PAL.length];
 
-let devs={cisco:ciscoFactory(),aruba:arubaFactory()};
-let ui={vendor:'cisco',gen:JSON.parse(JSON.stringify(GEN_DEFAULT)),send:{cisco:'',aruba:''},hist:{cisco:[],aruba:[]},done:{}};
-const bufs={cisco:[],aruba:[]};
+let devs={}; for(const k in DEVICES) devs[k]=DEVICES[k].factory();
+const DEVKEYS=Object.keys(DEVICES);
+const vendOf = k => DEVICES[k].vendor;
+const vLabel = k => DEVICES[k].label;
+let ui={vendor:'cisco',gen:JSON.parse(JSON.stringify(GEN_DEFAULT)),send:{},hist:{},done:{}};
+const bufs={}; for(const k in DEVICES){ bufs[k]=[]; ui.send[k]=''; ui.hist[k]=[]; }
 let histPos=-1, busy=false, sending=false, stopSend=false, view='start', labIdx=0;
 const cur = () => devs[ui.vendor];
 
 function welcome(v){
-  bufs[v]=[]; const m=VENDORS[v];
-  sys(v,'Simulerad '+m.model+' ('+m.name+'). Konsolkabeln är ansluten.');
+  bufs[v]=[]; const m=DEVICES[v];
+  sys(v,'Simulerad '+m.model+' ('+m.os+'). Konsolkabeln är ansluten.');
   sys(v,'Skriv kommandon och tryck Enter. ? visar vad du kan skriva, Tab fyller i. Förkortningar fungerar (conf t, sh run).');
-  if(v==='cisco') sys(v,'Port 1–24 heter Gi1/0/1–24 och upplänkarna 25–28 heter Gi1/1/1–4.'); else sys(v,'Portarna heter 1–28. Port 25–28 är SFP+-upplänkar.');
+  if(v==='cisco') sys(v,'Port 1–24 heter Gi1/0/1–24 och upplänkarna 25–28 heter Gi1/1/1–4.'); else if(v==='aruba') sys(v,'Portarna heter 1–28. Port 25–28 är SFP+-upplänkar.');
+  else if(v==='ciscoCore') sys(v,'Modulärt chassi: portnamnen är slot/0/port, t.ex. Gi1/0/5 eller Te2/0/1. Sätt i och ta ur moduler i chassit under terminalen.');
+  else sys(v,'Modulärt chassi: portnamnen är slotbokstav + port, t.ex. A5 eller B1. Sätt i och ta ur moduler i chassit under terminalen.');
 }
 function sys(v,t){ bufs[v].push('<div class="ln sys">'+esc(t)+'</div>'); }
 function load(){
   try{ const s=JSON.parse(localStorage.getItem(KEY)||'null'); if(!s) return false;
-    if(s.devs){ for(const v of ['cisco','aruba']) if(s.devs[v]){ const f=VENDORS[v].factory(); devs[v]=Object.assign(f,s.devs[v]); devs[v].pending=null; if(!devs[v].flags) devs[v].flags={shows:{}}; if(!devs[v].flags.shows) devs[v].flags.shows={}; } }
-    if(s.ui) ui=Object.assign(ui,s.ui); if(!ui.gen||!ui.gen.vlans) ui.gen=JSON.parse(JSON.stringify(GEN_DEFAULT));
+    if(s.devs){ for(const v of DEVKEYS) if(s.devs[v]){ const f=DEVICES[v].factory(); devs[v]=Object.assign(f,s.devs[v]); devs[v].pending=null; if(!devs[v].flags) devs[v].flags={shows:{}}; if(!devs[v].flags.shows) devs[v].flags.shows={}; } }
+    if(s.ui){ const sv=s.ui; ui=Object.assign(ui,sv); for(const k of DEVKEYS){ if(ui.send[k]==null) ui.send[k]=''; if(!ui.hist[k]) ui.hist[k]=[]; } if(!DEVICES[ui.vendor]) ui.vendor='cisco'; } if(!ui.gen||!ui.gen.vlans) ui.gen=JSON.parse(JSON.stringify(GEN_DEFAULT));
     return true; }catch(e){ return false; }
 }
 let saveT=null;
@@ -35,8 +40,8 @@ function save(){ if(!saveT) saveT=setTimeout(saveNow,300); }
 function termOut(){ return $('#termOut'); }
 function renderTerm(){
   termOut().innerHTML=bufs[ui.vendor].join(''); updatePrompt(); scrollTerm();
-  $$('#vendorSeg button').forEach(b=>b.classList.toggle('on',b.dataset.v===ui.vendor));
-  $('#termModel').textContent=VENDORS[ui.vendor].model;
+  $$('#vendorSeg button').forEach(b=>{ b.classList.toggle('on',b.dataset.v===ui.vendor); b.hidden = view==='lab' && !LABS[labIdx].devices.includes(b.dataset.v); });
+  $('#termModel').textContent=DEVICES[ui.vendor].model;
 }
 function updatePrompt(){ const d=cur(); $('#termPrompt').textContent=promptOf(d); const inp=$('#termIn'); inp.type=d.pending&&d.pending.secret?'password':'text'; }
 function scrollTerm(){ const t=$('#term'); t.scrollTop=t.scrollHeight; }
@@ -82,31 +87,46 @@ function tabNow(){
 }
 function insertAtCursor(s){ const inp=$('#termIn'); const a=inp.selectionStart||inp.value.length; inp.value=inp.value.slice(0,a)+s+inp.value.slice(a); inp.selectionStart=inp.selectionEnd=a+s.length; }
 function histMove(dir){ const h=ui.hist[ui.vendor]; if(!h.length) return; if(histPos===-1) histPos=h.length; histPos=Math.max(0,Math.min(h.length,histPos+dir)); $('#termIn').value=histPos>=h.length?'':h[histPos]; }
-function ctrlZ(){ const d=cur(); if(d.vendor!=='cisco' || ['user','priv'].includes(d.mode)) return; echo('cisco',promptOf(d),'^Z'); d.pending=null; d.mode='priv'; d.ctx=null; addLines('cisco',[ts()+': %SYS-5-CONFIG_I: Configured from console by console']); afterCmd(); }
+function ctrlZ(){ const d=cur(); if(d.vendor!=='cisco' || ['user','priv'].includes(d.mode)) return; echo(ui.vendor,promptOf(d),'^Z'); d.pending=null; d.mode='priv'; d.ctx=null; addLines(ui.vendor,[ts()+': %SYS-5-CONFIG_I: Configured from console by console']); afterCmd(); }
 async function feedLines(lines,onProgress){
   sending=true; stopSend=false; let i=0;
   for(const l of lines){ if(stopSend) break; await submit(l.replace(/\t/g,'   '),true); i++; if(onProgress) onProgress(i,lines.length); await sleep(18); }
   sending=false; return i;
 }
 function setVendor(v){ if(ui.vendor===v) return; ui.vendor=v; histPos=-1; $('#termIn').value=''; renderTerm(); renderPorts(); if(view==='lab') renderLab(); if(view==='skicka') renderSend(); if(view==='sandlada') renderSandbox(); save(); }
-function resetDevice(v){ devs[v]=VENDORS[v].factory(); welcome(v); if(v===ui.vendor) renderTerm(); afterCmd(); }
+function resetDevice(v){ devs[v]=DEVICES[v].factory(); welcome(v); if(v===ui.vendor) renderTerm(); afterCmd(); }
 
 /* ---------- port-panel ---------- */
 function renderPorts(){
-  const d=cur(), e=eff(d); const cell=n=>{ const p=e.ports[n]; let cls='pt', st='', tip=(d.vendor==='cisco'?cShort(n):'Port '+n)+(p.desc?' – '+p.desc:'');
+  const d=cur(), e=eff(d); const chassis=isChassis(d);
+  const cell=n=>{ const p=e.ports[n], info=portInfo(d,n); let cls='pt'+(chassis?' sm':''), st='', tip=(d.vendor==='cisco'?info.short:'Port '+info.short)+(p.desc?' – '+p.desc:'');
     if(p.trunk){ cls+=' trunk'; st='--c:'+(p.untagged!=null?vcol(p.untagged):'#9aa6b4'); tip+='\nTrunk/taggad: '+compress(p.tagged)+(p.untagged!=null?'\nOtaggad: '+p.untagged:'\nIngen otaggad VLAN'); }
     else if(p.untagged==null){ cls+=' none'; tip+='\nIngen VLAN'; }
     else { st='--c:'+vcol(p.untagged); tip+='\nVLAN '+p.untagged+(e.vlans[p.untagged]?' ('+e.vlans[p.untagged]+')':''); }
     if(p.disabled){ cls+=' off'; tip+='\nAvstängd'; }
     if(p.edge) tip+='\nÄndport (PortFast/admin-edge)'; if(p.bpdu) tip+='\nBPDU-skydd';
-    const up=CONNECTED.includes(n)&&!p.disabled;
-    return '<div class="'+cls+'" style="'+st+'" title="'+esc(tip)+'">'+n+'<i class="led'+(up?' on':'')+'"></i></div>'; };
-  const order=[]; for(let i=1;i<=24;i+=2){ order.push(i,i+1); }
-  const sfp=[25,26,27,28];
-  const used=new Set(); for(let n=1;n<=NPORTS;n++){ const p=e.ports[n]; if(p.untagged!=null) used.add(p.untagged); p.tagged.forEach(v=>used.add(v)); }
+    const up=info.conn&&!p.disabled;
+    return '<div class="'+cls+'" style="'+st+'" title="'+esc(tip)+'">'+info.p+'<i class="led'+(up?' on':'')+'"></i></div>'; };
+  const pairs = ns => { const o=[]; for(let i=0;i<ns.length;i+=2){ o.push(ns[i]); if(ns[i+1]!=null) o.push(ns[i+1]); } return o; };
   const ids=Object.keys(e.vlans).map(Number).sort((a,b)=>a-b);
-  $('#ports').innerHTML='<div class="sw"><div class="sw-name"><b>'+esc(e.hostname)+'</b>'+(d.vendor==='cisco'?'Catalyst 9200L':'Aruba 2930F')+'</div><div class="pgrid">'+order.map(cell).join('')+'</div><div class="pgrid sfp">'+sfp.map(cell).join('')+'</div></div>'+
-    '<div class="legend">'+ids.map(id=>'<span><i style="--c:'+vcol(id)+'"></i>'+id+' '+esc(e.vlans[id])+'</span>').join('')+'<span><i class="t"></i>Trunk / taggad</span><span><i class="o"></i>Avstängd</span><span>● länk</span></div>';
+  const legend='<div class="legend">'+ids.map(id=>'<span><i style="--c:'+vcol(id)+'"></i>'+id+' '+esc(e.vlans[id])+'</span>').join('')+'<span><i class="t"></i>Trunk / taggad</span><span><i class="o"></i>Avstängd</span><span>● länk</span></div>';
+  if(!chassis){
+    const L=plist(d); const main=L.filter(n=>n<=24), sfp=L.filter(n=>n>24);
+    $('#ports').innerHTML='<div class="sw"><div class="sw-name"><b>'+esc(e.hostname)+'</b>'+(d.vendor==='cisco'?'Catalyst 9200L':'Aruba 2930F')+'</div><div class="pgrid">'+pairs(main).map(cell).join('')+'</div><div class="pgrid sfp">'+pairs(sfp).map(cell).join('')+'</div></div>'+legend;
+    return; }
+  const hw=HW[d.hw.model], sl=d.hw.slots||{}, t=portTable(d);
+  const rows=hw.slots.map(s=>{ const mid=sl[s]; const lbl=d.vendor==='cisco'?'Slot '+s:'Slot '+SLOTL(s);
+    const okMods=Object.keys(MODS).filter(k=>MODS[k].v===d.vendor && (!hw.supSlots || !!MODS[k].sup===hw.supSlots.includes(s)));
+    const sel='<select class="modsel" data-slot="'+s+'"><option value="">— Tom slot —</option>'+okMods.map(k=>'<option value="'+k+'"'+(k===mid?' selected':'')+'>'+esc(d.vendor==='cisco'?k+' · '+MODS[k].desc:MODS[k].desc)+'</option>').join('')+'</select>';
+    const ns=t.list.filter(n=>t.info[n].slot===s);
+    return '<div class="slot'+(mid?'':' empty')+(mid&&MODS[mid].sup?' sup':'')+'"><div class="slot-h"><b>'+lbl+'</b>'+sel+'</div>'+(mid?'<div class="pgrid">'+pairs(ns).map(cell).join('')+'</div>':'<div class="slot-empty">Tom – välj en modul i listan för att sätta i den</div>')+'</div>'; }).join('');
+  $('#ports').innerHTML='<div class="chassis"><div class="chassis-h"><b>'+esc(e.hostname)+'</b> · '+esc(hw.model)+(d.vendor==='aruba'?' · Management Module J9827A':'')+'</div>'+rows+'</div>'+legend;
+}
+function onModuleChange(sel){
+  const d=cur(); const r=hwSetModule(d,+sel.dataset.slot,sel.value||null);
+  if(!r.ok){ toast(r.lines[0]||'Går inte'); renderPorts(); return; }
+  if(r.lines.length) addLines(ui.vendor,r.lines,'');
+  afterCmd();
 }
 
 /* ---------- navigering ---------- */
@@ -114,14 +134,15 @@ const VIEWS=['start','sandlada','skicka','generator','jamfor','guide'];
 function route(){
   let h=(location.hash||'#start').slice(1); let m=h.match(/^labb-(\d)$/);
   $$('.view').forEach(v=>v.classList.remove('show'));
-  if(m && LABS[+m[1]-1]){ view='lab'; labIdx=+m[1]-1; $('#v-lab').classList.add('show'); renderLab(); placeTerm('#labTermSlot'); }
+  let m2=h.match(/^labb-(\d+)$/); if(m2) m=m2;
+  if(m && LABS[+m[1]-1]){ view='lab'; labIdx=+m[1]-1; const want=labDevFor(LABS[labIdx],ui.vendor); if(want!==ui.vendor){ ui.vendor=want; histPos=-1; } $('#v-lab').classList.add('show'); renderLab(); placeTerm('#labTermSlot'); }
   else { if(!VIEWS.includes(h)) h='start'; view=h; $('#v-'+h).classList.add('show');
     if(h==='start') renderStart(); if(h==='sandlada'){ renderSandbox(); placeTerm('#sandTermSlot'); } if(h==='skicka'){ renderSend(); placeTerm('#sendTermSlot'); } if(h==='generator') renderGen(); }
   $$('nav.side a:not(.back)').forEach(a=>a.classList.toggle('active',a.getAttribute('href')==='#'+(view==='lab'?'labb-'+(labIdx+1):view)));
   window.scrollTo(0,0);
 }
 function placeTerm(sel){ const slot=$(sel); if(slot && $('#termCard').parentElement!==slot) slot.appendChild($('#termCard')); renderTerm(); renderPorts(); }
-function labStats(L,v){ const all=allEff(); const ts=visibleTasks(L,v); const done=ts.filter(t=>taskDone(t,devs[v],all)).length; return {done,total:ts.length}; }
+function labStats(L,v){ v=labDevFor(L,v); const all=allEff(); const ts=visibleTasks(L,v); const done=ts.filter(t=>taskDone(t,devs[v],all)).length; return {done,total:ts.length}; }
 function allEff(){ return {cisco:eff(devs.cisco),aruba:eff(devs.aruba)}; }
 function refreshNav(){
   LABS.forEach((L,i)=>{ const el=$('#navpr-'+i); if(!el) return; const s=labStats(L,ui.vendor); el.textContent=s.done+'/'+s.total; el.classList.toggle('full',s.done===s.total); });
@@ -131,17 +152,18 @@ function refreshNav(){
 function renderStart(){
   $('#labCards').innerHTML=LABS.map((L,i)=>{ const c=labStats(L,'cisco'), a=labStats(L,'aruba');
     const bar=(cls,lbl,s)=>'<div class="bar '+cls+'"><em>'+lbl+'</em><i><s style="width:'+(100*s.done/s.total)+'%"></s></i>'+s.done+'/'+s.total+'</div>';
-    return '<a class="card labcard" href="#labb-'+(i+1)+'"><span class="num">Labb '+(i+1)+(L.both?' · båda switcharna':'')+'</span><b>'+esc(L.title)+'</b><p>'+esc(fill(L.intro,'cisco')).slice(0,150)+'…</p><div class="bars">'+(L.both?bar('',' Båda',c):bar('c','Cisco',c)+bar('a','Aruba',a))+'</div></a>'; }).join('');
+    const bars = L.both ? bar('',' Båda',c) : L.devices.map(k=>bar(vendOf(k)==='cisco'?'c':'a',vLabel(k),labStats(L,k))).join('');
+    return '<a class="card labcard'+(L.devices[0].endsWith('Core')?' core':'')+'" href="#labb-'+(i+1)+'"><span class="num">Labb '+(i+1)+(L.both?' · båda switcharna':L.devices[0].endsWith('Core')?' · core-switch':'')+'</span><b>'+esc(L.title)+'</b><p>'+esc(fill(L.intro,L.devices[0])).slice(0,150)+'…</p><div class="bars">'+bars+'</div></a>'; }).join('');
 }
 
 /* ---------- labb ---------- */
 function cmdButtons(list){ return list.map(c=>'<button class="cmd" data-cmd="'+esc(c)+'">'+esc(c)+'</button>').join(''); }
 function renderLab(){
   const L=LABS[labIdx], v=ui.vendor; const ts=visibleTasks(L,v);
-  let h='<div class="crumbs">Labb '+(labIdx+1)+' av '+LABS.length+' · '+(L.both?'Cisco + Aruba':'<span class="pill '+(v==='cisco'?'c':'a')+'">'+VENDORS[v].model+'</span>')+'</div>';
+  let h='<div class="crumbs">Labb '+(labIdx+1)+' av '+LABS.length+' · '+(L.both?'Cisco + Aruba':'<span class="pill '+(vendOf(v)==='cisco'?'c':'a')+'">'+DEVICES[v].model+'</span>')+'</div>';
   h+='<h1>'+esc(L.title)+'</h1><p class="lead">'+esc(fill(L.intro,v))+'</p>';
-  if(!L.both) h+='<div class="notice">Du labbar på <b>'+(v==='cisco'?'Cisco':'Aruba')+'</b>. Växla tillverkare med knapparna ovanför terminalen – uppgifterna och tipsen följer med. Switcharna sparas, så labbarna bygger vidare på varandra.</div>';
-  if(L.broken) h+='<div class="notice w"><b>Starta här:</b> ladda in den trasiga konfigurationen. Den ersätter allt på '+(v==='cisco'?'Cisco':'Aruba')+'-switchen.<div class="row" style="margin-top:8px"><button class="btn warn sm" id="btnBroken">Ladda felkonfigurationen</button></div></div>';
+  if(!L.both) h+='<div class="notice">Du labbar på <b>'+esc(DEVICES[v].model)+'</b>. Växla tillverkare med knapparna ovanför terminalen – uppgifterna och tipsen följer med. Switcharna sparas, så labbarna bygger vidare på varandra.</div>';
+  if(L.broken) h+='<div class="notice w"><b>Starta här:</b> ladda in den trasiga konfigurationen. Den ersätter allt på '+vLabel(v)+'.<div class="row" style="margin-top:8px"><button class="btn warn sm" id="btnBroken">Ladda felkonfigurationen</button></div></div>';
   if(L.both) h+='<div class="notice">Har du gjort labb 1–6 på båda switcharna är det mesta redan klart. Annars kan du ladda en färdig grundkonfiguration på båda och sedan leta skillnader.<div class="row" style="margin-top:8px"><button class="btn sec sm" id="btnBoth">Ladda grundkonfig på båda switcharna</button></div></div>';
   h+='<div class="progress"><i><s id="labBar"></s></i><span id="labCount"></span></div><div class="done-banner" id="labDone">Snyggt! Alla uppgifter i labben är klara. '+(labIdx<LABS.length-1?'<a href="#labb-'+(labIdx+2)+'">Gå vidare till nästa labb →</a>':'')+'</div><ol class="tasks">';
   ts.forEach((t,i)=>{ const desc=t.d ? (typeof t.d==='string'?t.d:(t.d[v]||'')) : '';
@@ -149,11 +171,11 @@ function renderLab(){
     else cmds=cmdButtons(t.s[v]||[]);
     h+='<li data-i="'+i+'"><span class="chk">✓</span><div><b>'+esc(fill(t.t,v))+'</b>'+(desc?'<p>'+esc(fill(desc,v))+'</p>':'')+(cmds?'<details><summary>Tips – visa kommandon</summary><div class="cmds">'+cmds+'</div><p class="muted" style="font-size:12px">Klicka på en rad för att lägga den i terminalen.</p></details>':'')+'</div></li>'; });
   h+='</ol>';
-  if(!L.both){ const all=ts.flatMap(t=>t.s[v]||[]); h+='<details class="card" style="margin-top:14px;padding:10px 14px"><summary>Visa hela facit för '+(v==='cisco'?'Cisco':'Aruba')+'</summary><pre>'+esc(all.join('\n'))+'</pre></details>'; }
+  if(!L.both){ const all=ts.flatMap(t=>t.s[v]||[]); h+='<details class="card" style="margin-top:14px;padding:10px 14px"><summary>Visa hela facit för '+vLabel(v)+'</summary><pre>'+esc(all.join('\n'))+'</pre></details>'; }
   h+='<div class="lab-nav">'+(labIdx>0?'<a class="btn sec sm" href="#labb-'+labIdx+'">← '+esc(LABS[labIdx-1].title)+'</a>':'<span></span>')+(labIdx<LABS.length-1?'<a class="btn sec sm" href="#labb-'+(labIdx+2)+'">'+esc(LABS[labIdx+1].title)+' →</a>':'')+'</div>';
   $('#labLeft').innerHTML=h; refreshLab();
-  const b=$('#btnBroken'); if(b) b.onclick=()=>confirmBox('Ladda felkonfigurationen på '+VENDORS[v].model+'? Allt som finns på switchen nu ersätts.',()=>{ const d=VENDORS[v].factory(); applyConfig(d,labConfigFor(v)); applyConfig(d,BROKEN[v]); d.flags={shows:{},broken:true}; devs[v]=d; welcome(v); sys(v,'Felkonfigurationen är inläst och sparad. Användarna klagar – börja felsöka med show-kommandon.'); renderTerm(); afterCmd(); });
-  const bb=$('#btnBoth'); if(bb) bb.onclick=()=>confirmBox('Ladda grundkonfigurationen (från generatorn) på båda switcharna? Det som finns nu ersätts.',()=>{ for(const vv of ['cisco','aruba']){ const d=VENDORS[vv].factory(); applyConfig(d,labConfigFor(vv)); d.flags={shows:{}}; devs[vv]=d; welcome(vv); sys(vv,'Grundkonfigurationen är inläst.'); } renderTerm(); afterCmd(); });
+  const b=$('#btnBroken'); if(b) b.onclick=()=>confirmBox('Ladda felkonfigurationen på '+DEVICES[v].model+'? Allt som finns på switchen nu ersätts.',()=>{ const d=DEVICES[v].factory(); applyConfig(d,labConfigFor(v)); applyConfig(d,BROKEN[v]); d.flags={shows:{},broken:true}; devs[v]=d; welcome(v); sys(v,'Felkonfigurationen är inläst och sparad. Användarna klagar – börja felsöka med show-kommandon.'); renderTerm(); afterCmd(); });
+  const bb=$('#btnBoth'); if(bb) bb.onclick=()=>confirmBox('Ladda grundkonfigurationen (från generatorn) på båda switcharna? Det som finns nu ersätts.',()=>{ for(const vv of ['cisco','aruba']){ const d=DEVICES[vv].factory(); applyConfig(d,labConfigFor(vv)); d.flags={shows:{}}; devs[vv]=d; welcome(vv); sys(vv,'Grundkonfigurationen är inläst.'); } renderTerm(); afterCmd(); });
 }
 function refreshLab(){
   if(view!=='lab') return; const L=LABS[labIdx], v=ui.vendor, all=allEff(); const ts=visibleTasks(L,v); let done=0;
@@ -165,8 +187,10 @@ function refreshLab(){
 const CHIPS={
   cisco:['enable','configure terminal','show running-config','show vlan brief','show interfaces status','show interfaces trunk','show ip interface brief','show running-config | section interface','show interfaces gi1/0/1 switchport','do show vlan brief','default interface gi1/0/5','reload'],
   aruba:['configure','show running-config','show vlans','show vlans 10','show vlans ports 25 detail','show interfaces brief','show ip','show running-config | include vlan','show spanning-tree','interface 5','vlan 10','reload'],
+  ciscoCore:['enable','show module','show interfaces status','show ip route','configure terminal','interface range te2/0/1-4','interface vlan 10','ip routing','ip route 0.0.0.0 0.0.0.0 192.168.99.254','show running-config | section interface Vlan'],
+  arubaCore:['show modules','show interfaces brief','show ip route','configure','vlan 10 tagged B1-B4','vlan 10 ip address 192.168.10.1/24','ip routing','ip route 0.0.0.0/0 192.168.99.254','show vlans ports B1 detail','show running-config'],
 };
-function renderSandbox(){ $('#sandChips').innerHTML=CHIPS[ui.vendor].map(c=>'<button data-cmd="'+esc(c)+'">'+esc(c)+'</button>').join(''); }
+function renderSandbox(){ $('#sandChips').innerHTML=(CHIPS[ui.vendor]||[]).map(c=>'<button data-cmd="'+esc(c)+'">'+esc(c)+'</button>').join(''); }
 
 /* ---------- skicka konfiguration ---------- */
 const SNIPS={
@@ -184,11 +208,21 @@ const SNIPS={
     ['Parkera port 12','configure\nvlan 999 untagged 12\ninterface 12\n   name "OANVAND"\n   disable\n   exit\nwrite memory'],
     ['Ta bort VLAN 40 helt','configure\nno vlan 40\nwrite memory'],
   ],
+  ciscoCore:[
+    ['Nytt VLAN 50 med gateway och nedlänkar','configure terminal\nvlan 50\n name WIFI\n exit\ninterface vlan 50\n ip address 192.168.50.1 255.255.255.0\n no shutdown\n exit\ninterface range te2/0/1-4\n switchport trunk allowed vlan add 50\n exit\nend\nwrite memory'],
+    ['Standardroute mot brandväggen','configure terminal\nip routing\nip route 0.0.0.0 0.0.0.0 192.168.99.254\nend\nwrite memory'],
+    ['Ny nedlänk på Te2/0/5','configure terminal\ninterface te2/0/5\n description TILL-ACCESS-5\n switchport mode trunk\n switchport trunk allowed vlan 10,20,30,99\n switchport nonegotiate\n no shutdown\n exit\nend\nwrite memory'],
+  ],
+  arubaCore:[
+    ['Nytt VLAN 50 med gateway och nedlänkar','configure\nvlan 50\n   name "WIFI"\n   tagged B1-B4\n   ip address 192.168.50.1/24\n   exit\nwrite memory'],
+    ['Standardroute mot brandväggen','configure\nip routing\nip route 0.0.0.0/0 192.168.99.254\nwrite memory'],
+    ['Ny nedlänk på B5','configure\nvlan 10 tagged B5\nvlan 20 tagged B5\nvlan 30 tagged B5\nvlan 99 tagged B5\nvlan 1\n   no untagged B5\n   exit\ninterface B5 name "TILL-ACCESS-5"\nwrite memory'],
+  ],
 };
 function renderSend(){
-  const v=ui.vendor; $('#sendVendor').innerHTML='Skickas till <span class="pill '+(v==='cisco'?'c':'a')+'">'+VENDORS[v].model+'</span> – byt med knapparna ovanför terminalen.';
+  const v=ui.vendor; $('#sendVendor').innerHTML='Skickas till <span class="pill '+(vendOf(v)==='cisco'?'c':'a')+'">'+DEVICES[v].model+'</span> – byt med knapparna ovanför terminalen.';
   $('#sendText').value=ui.send[v]||'';
-  $('#snipSel').innerHTML='<option value="">Ladda ett exempel…</option>'+SNIPS[v].map((s,i)=>'<option value="'+i+'">'+esc(s[0])+'</option>').join('');
+  $('#snipSel').innerHTML='<option value="">Ladda ett exempel…</option>'+(SNIPS[v]||[]).map((s,i)=>'<option value="'+i+'">'+esc(s[0])+'</option>').join('');
 }
 
 /* ---------- generator ---------- */
@@ -247,6 +281,15 @@ const CMP=[
  ['PortFast / ändport','spanning-tree portfast','spanning-tree 1-20 admin-edge-port'],
  ['BPDU guard','spanning-tree bpduguard enable','spanning-tree 1-20 bpdu-protection'],
  ['NTP','ntp server 192.168.99.1','sntp unicast\nsntp server priority 1 192.168.99.1\ntimesync sntp'],
+ ['Core-switchar och moduler'],
+ ['Modell i labbet','Catalyst 9407R (7 slots, supervisor i slot 3–4)','Aruba 5406R zl2 (6 slots A–F)'],
+ ['Portnamn i chassi','Gi1/0/5 = slot 1, port 5\nTe2/0/1 = slot 2, port 1 (10G)','A5 = slot A, port 5\nB1 = slot B, port 1'],
+ ['Portintervall','interface range te2/0/1-4','vlan 10 tagged B1-B4\ninterface B1-B4'],
+ ['Visa moduler','show module','show modules'],
+ ['Routing mellan VLAN','ip routing','ip routing'],
+ ['Gateway för ett VLAN','interface vlan 10\n ip address 192.168.10.1 255.255.255.0\n no shutdown','vlan 10 ip address 192.168.10.1/24'],
+ ['Standardroute','ip route 0.0.0.0 0.0.0.0 192.168.99.254','ip route 0.0.0.0/0 192.168.99.254'],
+ ['Routingtabell','show ip route','show ip route'],
  ['Verifiera'],
  ['Hela konfigurationen','show running-config','show running-config'],
  ['VLAN-översikt','show vlan brief','show vlans'],
@@ -266,9 +309,9 @@ function confirmBox(text,cb){ $('#modalText').textContent=text; confirmCb=cb; $(
 
 /* ---------- start ---------- */
 function init(){
-  const had=load(); welcome('cisco'); welcome('aruba');
-  if(had){ sys('cisco','Din tidigare labbsession är återställd.'); sys('aruba','Din tidigare labbsession är återställd.'); }
-  $('#navLabs').innerHTML=LABS.map((L,i)=>'<a class="labl" href="#labb-'+(i+1)+'"><span class="ic">'+(i+1)+'</span>'+esc(L.title)+'<span class="pr" id="navpr-'+i+'"></span></a>').join('');
+  const had=load(); DEVKEYS.forEach(welcome);
+  if(had) DEVKEYS.forEach(k=>sys(k,'Din tidigare labbsession är återställd.'));
+  $('#navLabs').innerHTML=LABS.map((L,i)=>(i>0&&L.devices[0].endsWith('Core')&&!LABS[i-1].devices[0].endsWith('Core')?'<div class="sec">Core-labbar</div>':'')+'<a class="labl" href="#labb-'+(i+1)+'"><span class="ic">'+(i+1)+'</span>'+esc(L.title)+'<span class="pr" id="navpr-'+i+'"></span></a>').join('');
   renderCmp();
   const inp=$('#termIn');
   inp.addEventListener('keydown',e=>{
@@ -283,21 +326,23 @@ function init(){
   });
   inp.addEventListener('paste',e=>{ const t=(e.clipboardData||window.clipboardData).getData('text'); if(t && /\n/.test(t.trim())){ e.preventDefault(); const lines=(inp.value+t).replace(/\r/g,'').split('\n'); if(lines[lines.length-1]==='') lines.pop(); inp.value=''; feedLines(lines); } });
   $('#term').addEventListener('click',()=>{ if(!window.getSelection().toString()) inp.focus(); });
+  $('#vendorSeg').innerHTML=DEVKEYS.map(k=>'<button data-v="'+k+'" data-vendor="'+vendOf(k)+'">'+esc(vLabel(k))+'</button>').join('');
   $$('#vendorSeg button').forEach(b=>b.onclick=()=>setVendor(b.dataset.v));
+  $('#ports').addEventListener('change',e=>{ if(e.target.classList.contains('modsel')) onModuleChange(e.target); });
   $('#btnClear').onclick=()=>{ bufs[ui.vendor]=[]; renderTerm(); };
-  $('#btnReset').onclick=()=>confirmBox('Fabriksåterställ '+VENDORS[ui.vendor].model+'? Både running- och startup-config raderas.',()=>resetDevice(ui.vendor));
+  $('#btnReset').onclick=()=>confirmBox('Fabriksåterställ '+DEVICES[ui.vendor].model+'? Modulerna i chassit sitter kvar. Både running- och startup-config raderas.',()=>resetDevice(ui.vendor));
   $$('.term-keys button').forEach(b=>b.onclick=()=>{ const k=b.dataset.k; if(k==='tab') tabNow(); else if(k==='?') helpNow(); else if(k==='up') histMove(-1); else if(k==='down') histMove(1); else if(k==='cz') ctrlZ(); else if(k==='enter'){ const t=inp.value; inp.value=''; submit(t); } inp.focus(); });
   document.addEventListener('click',e=>{ const c=e.target.closest('[data-cmd]'); if(c){ const t=c.dataset.cmd; inp.value=t.replace(/\s{3,}\(.*\)$/,''); inp.focus(); if(window.innerWidth<1100) $('#termCard').scrollIntoView({behavior:'smooth',block:'start'}); } });
   $('#modalYes').onclick=()=>{ $('#modal').classList.remove('show'); if(confirmCb) confirmCb(); confirmCb=null; };
   $('#modalNo').onclick=()=>{ $('#modal').classList.remove('show'); confirmCb=null; };
   // skicka
   $('#sendText').addEventListener('input',e=>{ ui.send[ui.vendor]=e.target.value; save(); });
-  $('#snipSel').onchange=e=>{ const s=SNIPS[ui.vendor][+e.target.value]; if(s){ const t=typeof s[1]==='function'?s[1]():s[1]; ui.send[ui.vendor]=t; $('#sendText').value=t; save(); } e.target.value=''; };
+  $('#snipSel').onchange=e=>{ const s=(SNIPS[ui.vendor]||[])[+e.target.value]; if(s){ const t=typeof s[1]==='function'?s[1]():s[1]; ui.send[ui.vendor]=t; $('#sendText').value=t; save(); } e.target.value=''; };
   $('#btnSend').onclick=async()=>{ if(sending) return; const lines=$('#sendText').value.replace(/\r/g,'').split('\n'); while(lines.length && !lines[lines.length-1].trim()) lines.pop(); if(!lines.length){ toast('Inget att skicka'); return; }
     $('#btnSend').disabled=true; $('#btnStop').disabled=false; const n=await feedLines(lines,(i,t)=>{ $('#sendProg').textContent='Skickat '+i+' av '+t+' rader'; });
     $('#btnSend').disabled=false; $('#btnStop').disabled=true; const errs=bufs[ui.vendor].slice(-400).join('').match(/class="ln err"/g); $('#sendProg').textContent='Klart: '+n+' rader skickade. Granska utdata i terminalen efter felrader (rött).'; };
   $('#btnStop').onclick=()=>{ stopSend=true; };
-  $('#btnGetRun').onclick=()=>{ const t=VENDORS[ui.vendor].run(cur(),true).join('\n'); const pre=ui.vendor==='cisco'?'enable\nconfigure terminal\n':'configure\n'; ui.send[ui.vendor]=pre+t; $('#sendText').value=pre+t; save(); toast('Running-config hämtad'); };
+  $('#btnGetRun').onclick=()=>{ const t=VENDORS[cur().vendor].run(cur(),true).join('\n'); const pre=cur().vendor==='cisco'?'enable\nconfigure terminal\n':'configure\n'; ui.send[ui.vendor]=pre+t; $('#sendText').value=pre+t; save(); toast('Running-config hämtad'); };
   $('#btnClearSend').onclick=()=>{ ui.send[ui.vendor]=''; $('#sendText').value=''; save(); };
   $('#btnCopySend').onclick=()=>copyText($('#sendText').value);
   // generator

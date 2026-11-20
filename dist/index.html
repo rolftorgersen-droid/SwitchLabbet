@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Switchlabbet – lär dig Cisco och Aruba</title>
-<meta name="version" content="1.0.1">
+<meta name="version" content="1.1.0">
 <meta name="description" content="Interaktivt switchlabb: lär dig grundkonfiguration, VLAN, trunkar och härdning på Cisco IOS-XE och Aruba 2930F direkt i webbläsaren.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='4' y='16' width='56' height='32' rx='7' fill='%233fb8af'/%3E%3Cg fill='%230d1218'%3E%3Crect x='11' y='24' width='7' height='6' rx='1'/%3E%3Crect x='21' y='24' width='7' height='6' rx='1'/%3E%3Crect x='31' y='24' width='7' height='6' rx='1'/%3E%3Crect x='11' y='34' width='7' height='6' rx='1'/%3E%3Crect x='21' y='34' width='7' height='6' rx='1'/%3E%3Crect x='31' y='34' width='7' height='6' rx='1'/%3E%3Crect x='44' y='24' width='9' height='16' rx='1.5'/%3E%3C/g%3E%3C/svg%3E">
 <style>
@@ -99,8 +99,9 @@ summary{cursor:pointer;color:var(--acc);font-size:13px;user-select:none}
 .term-head{display:flex;align-items:center;gap:8px;padding:8px 10px;border-bottom:1px solid var(--line);flex-wrap:wrap}
 .seg{display:inline-flex;background:#0b1016;border:1px solid var(--line);border-radius:9px;padding:2px}
 .seg button{background:none;border:0;color:var(--muted);font:600 13px inherit;padding:5px 11px;border-radius:7px;cursor:pointer}
-.seg button.on[data-v=cisco]{background:var(--cisco);color:#03202c}
-.seg button.on[data-v=aruba]{background:var(--aruba);color:#2b1500}
+.seg{flex-wrap:wrap}
+.seg button.on[data-vendor=cisco]{background:var(--cisco);color:#03202c}
+.seg button.on[data-vendor=aruba]{background:var(--aruba);color:#2b1500}
 .term-model{font-size:12.5px;color:var(--muted)}
 .spacer{flex:1}
 .term{background:#06090c;height:430px;overflow:auto;padding:10px 12px 14px;font-family:var(--mono);font-size:13.2px;line-height:1.42;cursor:text}
@@ -187,6 +188,19 @@ nav.side .foot a{display:inline;padding:0;margin:0;color:var(--acc)}
 nav.side .foot a:hover{background:none}
 nav.side a.back{color:var(--muted);font-size:13px;margin-bottom:6px;border:1px solid var(--line)}
 nav.side a.back:hover{color:var(--text);border-color:#3a5068}
+.pt.sm{width:22px;height:21px;font-size:9.5px}
+.chassis{background:linear-gradient(#26303c,#1a222c);border:1px solid #394657;border-radius:10px;padding:8px;display:flex;flex-direction:column;gap:6px}
+.chassis-h{font-size:12px;color:#c9d4df;padding:0 2px 2px}
+.slot{background:#121921;border:1px solid #2f3b4a;border-radius:7px;padding:6px 8px;overflow-x:auto}
+.slot.sup{border-color:#3a5b78}
+.slot.empty{background:repeating-linear-gradient(135deg,#121921 0 8px,#151d26 8px 16px)}
+.slot-h{display:flex;align-items:center;gap:10px;margin-bottom:5px;font-size:12px;color:#b4c0cc}
+.slot-h b{width:52px;flex-shrink:0}
+.slot-h select{width:auto;max-width:100%;padding:3px 6px;font-size:12px}
+.slot-empty{font-size:12px;color:#6f7c8a;padding:2px 0 4px}
+.labcard.core{border-color:#2b3f55}
+.slot .pgrid,.sw .pgrid{justify-content:start}
+.slot-h select{flex:0 1 auto;min-width:0;text-overflow:ellipsis}
 
 </style>
 </head>
@@ -195,7 +209,7 @@ nav.side a.back:hover{color:var(--text);border-color:#3a5068}
 <nav class="side">
   <div class="brand">
     <svg viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="lg" x1="0" x2="1" y1="0" y2="1"><stop offset="0" stop-color="#3fb8af"/><stop offset="1" stop-color="#4c8dff"/></linearGradient></defs><rect x="3" y="14" width="58" height="36" rx="9" fill="url(#lg)"/><g fill="#0d1218"><rect x="10" y="23" width="7" height="6" rx="1.2"/><rect x="20" y="23" width="7" height="6" rx="1.2"/><rect x="30" y="23" width="7" height="6" rx="1.2"/><rect x="10" y="34" width="7" height="6" rx="1.2"/><rect x="20" y="34" width="7" height="6" rx="1.2"/><rect x="30" y="34" width="7" height="6" rx="1.2"/><rect x="43" y="23" width="11" height="17" rx="2"/></g><circle cx="48.5" cy="31.5" r="2.4" fill="#7ee0a1"/></svg>
-    <div><b>Switchlabbet</b><small>Cisco &amp; Aruba · v1.0.1</small></div>
+    <div><b>Switchlabbet</b><small>Cisco &amp; Aruba · v1.1.0</small></div>
   </div>
   <a class="back" href="https://rolfit.se/program/" target="_top"><span class="ic">←</span>Alla program</a>
   <a href="#start"><span class="ic">⌂</span>Start</a>
@@ -207,7 +221,7 @@ nav.side a.back:hover{color:var(--text);border-color:#3a5068}
   <a href="#generator"><span class="ic">⚙</span>Konfiggenerator</a>
   <a href="#jamfor"><span class="ic">⇄</span>Cisco vs Aruba</a>
   <a href="#guide"><span class="ic">?</span>Guide</a>
-  <div class="foot">RolfIT · <a href="https://rolfit.se">rolfit.se</a><br>Switchlabbet version 1.0.1<br>Simulator – inga riktiga switchar påverkas.</div>
+  <div class="foot">RolfIT · <a href="https://rolfit.se">rolfit.se</a><br>Switchlabbet version 1.1.0<br>Simulator – inga riktiga switchar påverkas.</div>
 </nav>
 <main>
 
@@ -215,16 +229,16 @@ nav.side a.back:hover{color:var(--text);border-color:#3a5068}
   <div class="hero">
     <svg class="deco" viewBox="0 0 400 140" aria-hidden="true"><rect x="2" y="20" width="396" height="100" rx="14" fill="none" stroke="#3fb8af" stroke-width="3"/><g fill="#3fb8af"><rect x="22" y="44" width="20" height="16" rx="3"/><rect x="48" y="44" width="20" height="16" rx="3"/><rect x="74" y="44" width="20" height="16" rx="3"/><rect x="100" y="44" width="20" height="16" rx="3"/><rect x="126" y="44" width="20" height="16" rx="3"/><rect x="152" y="44" width="20" height="16" rx="3"/><rect x="22" y="76" width="20" height="16" rx="3"/><rect x="48" y="76" width="20" height="16" rx="3"/><rect x="74" y="76" width="20" height="16" rx="3"/><rect x="100" y="76" width="20" height="16" rx="3"/><rect x="126" y="76" width="20" height="16" rx="3"/><rect x="152" y="76" width="20" height="16" rx="3"/><rect x="300" y="50" width="34" height="38" rx="4"/><rect x="342" y="50" width="34" height="38" rx="4"/></g></svg>
     <h1>Lär dig konfigurera switchar – på riktigt, utan risk</h1>
-    <p class="lead">Switchlabbet simulerar en <b>Cisco Catalyst 9200</b> (IOS-XE) och en <b>Aruba 2930F</b> (AOS-S) direkt i webbläsaren. Du skriver samma kommandon som på riktiga switchar, ser direkt vad som händer med portarna och får varje uppgift rättad automatiskt.</p>
+    <p class="lead">Switchlabbet simulerar accessswitcharna <b>Cisco Catalyst 9200</b> (IOS-XE) och <b>Aruba 2930F</b> (AOS-S) samt de modulära core-switcharna <b>Cisco Catalyst 9407R</b> och <b>Aruba 5406R zl2</b> direkt i webbläsaren. Du skriver samma kommandon som på riktiga switchar, ser direkt vad som händer med portarna och får varje uppgift rättad automatiskt.</p>
     <div class="row" style="margin-top:14px"><a class="btn" href="#labb-1">Börja med labb 1</a><a class="btn sec" href="#sandlada">Fri träning</a><a class="btn sec" href="#jamfor">Fusklapp Cisco vs Aruba</a></div>
   </div>
   <div class="grid g3">
-    <div class="card feat"><b>1. Labba steg för steg</b><span class="muted">Åtta labbar: grundkonfig, VLAN, accessportar, trunk, management och SSH, härdning, felsökning och en trunk mellan Cisco och Aruba.</span></div>
+    <div class="card feat"><b>1. Labba steg för steg</b><span class="muted">Elva labbar: grundkonfig, VLAN, accessportar, trunk, management och SSH, härdning, felsökning, trunk mellan Cisco och Aruba – och på core-switcharna moduler, nedlänkar och routing mellan VLAN.</span></div>
     <div class="card feat"><b>2. Skicka hela konfigurationer</b><span class="muted">Klistra in en färdig konfiguration som i PuTTY och se den köras rad för rad – eller bygg en med generatorn.</span></div>
     <div class="card feat"><b>3. Förfina det som finns</b><span class="muted">Hämta running-config, gör bara de ändringar som behövs, verifiera och spara. Precis som i drift.</span></div>
   </div>
   <h2>Labbar</h2>
-  <p class="muted">Varje labb kan göras på både Cisco och Aruba. Framstegen sparas i din webbläsare.</p>
+  <p class="muted">Varje labb kan göras på både Cisco och Aruba. Labb 9–11 görs på core-switcharna, där du också sätter i moduler i chassit. Framstegen sparas i din webbläsare.</p>
   <div class="grid g3" id="labCards"></div>
 </section>
 
@@ -331,6 +345,10 @@ Flow control: None</pre>
       <pre>show running-config | section interface GigabitEthernet1/0/5
 show running-config | include vlan</pre>
       <p>Skicka endast ändringen (delta), verifiera, spara. På Cisco kan du lägga in en säkerhetsspärr innan riskabla ändringar på distans: <code>reload in 10</code> – switchen startar om med den sparade konfigurationen om du låser ute dig. Avbryt med <code>reload cancel</code> när allt fungerar. (Finns inte i simulatorn.)</p></div>
+    <div class="card" style="margin-bottom:14px"><h3 style="margin-top:0">Core-switchar och moduler</h3>
+      <p>En core-switch är modulär: ett chassi med slots där man skjuter in linjekort. <span class="pill c">Cisco 9407R</span> har sju slots – supervisorn (hjärnan) sitter i slot 3 och kan dubbleras i slot 4 för redundans (SSO). <span class="pill a">Aruba 5406R zl2</span> har sex slots A–F och en inbyggd management-modul.</p>
+      <p>Kort kan oftast bytas under drift (hot-swap). Switchen loggar när ett kort sätts i eller tas ur – kontrollera alltid med <code>show module</code> / <code>show modules</code> efteråt.</p>
+      <p>Core-switchen gör också routing mellan VLAN: varje VLAN får en IP-adress (gateway för klienterna) och man slår på <code>ip routing</code>. En standardroute (<code>ip route 0.0.0.0 …</code>) pekar sedan ut mot brandväggen.</p></div>
     <div class="card" style="margin-bottom:14px"><h3 style="margin-top:0">6. AOS-S, AOS-CX och IOS</h3>
       <p>Aruba 2930F kör <b>AOS-S</b> (ArubaOS-Switch, tidigare HP ProCurve) – det är den syntaxen labbet lär ut. Arubas nyare CX-switchar (6000/6100/6200/6300) kör <b>AOS-CX</b>, som liknar Cisco mer:</p>
       <pre>interface 1/1/1
@@ -397,6 +415,83 @@ function mask2len(m){ let n=ip2n(m), c=0; while(c<32 && n>=2147483648){ c++; n=(
 function sameNet(a,b,m){ const mm=ip2n(m)>>>0; return ((ip2n(a)>>>0)&mm)>>>0 === (((ip2n(b)>>>0)&mm)>>>0); }
 function ts(){ const d=new Date(); return `*${MON[d.getMonth()]} ${d.getDate()} ${p2(d.getHours())}:${p2(d.getMinutes())}:${p2(d.getSeconds())}.${String(d.getMilliseconds()).padStart(3,'0')}`; }
 
+/* ---------- hårdvara: fasta switchar och modulära chassin ---------- */
+const HW = {
+  c9200: {vendor:'cisco', model:'Catalyst 9200L-24T-4G', chassis:'C9200L-24T-4G', fixed:true},
+  a2930: {vendor:'aruba', model:'Aruba 2930F-24G-4SFP+', chassis:'JL253A', fixed:true},
+  c9407r:{vendor:'cisco', model:'Catalyst 9407R', chassis:'C9407R', slots:[1,2,3,4,5,6,7], supSlots:[3,4], def:{1:'C9400-LC-48T',3:'C9400-SUP-1'}},
+  a5406r:{vendor:'aruba', model:'Aruba 5406R zl2', chassis:'J9850A 5406Rzl2', slots:[1,2,3,4,5,6], def:{1:'zl2-24p-poe'}},
+};
+const MODS = {
+  'C9400-SUP-1':  {v:'cisco', sup:true, n:8,  t:'Te', desc:'Supervisor Engine-1, 8x 10G SFP+ upplänk', card:'Supervisor 1 Module', conn:2, media:'SFP-10GBase-SR'},
+  'C9400-LC-48T': {v:'cisco', n:48, t:'Gi', desc:'48x 1G RJ45', card:'48-Port 10/100/1000 (RJ-45)', conn:6, media:'10/100/1000BaseTX'},
+  'C9400-LC-48P': {v:'cisco', n:48, t:'Gi', desc:'48x 1G RJ45 PoE+', card:'48-Port POE+ 10/100/1000 (RJ-45)', conn:6, media:'10/100/1000BaseTX'},
+  'C9400-LC-24XS':{v:'cisco', n:24, t:'Te', desc:'24x 10G SFP+', card:'24-Port 10 Gigabit Ethernet (SFP+)', conn:4, media:'SFP-10GBase-SR'},
+  'zl2-24p-poe':  {v:'aruba', n:24, desc:'24p 1GbE PoE+ v3 zl2', conn:6, media:'100/1000T'},
+  'zl2-24p-sfp':  {v:'aruba', n:24, desc:'24p 1GbE SFP v3 zl2', conn:4, media:'1000SX'},
+  'zl2-8p-sfpp':  {v:'aruba', n:8,  desc:'8p 10GbE SFP+ v3 zl2', conn:4, media:'SFP+SR'},
+};
+const SLOTL = s => 'ABCDEFGH'[s-1];
+const _ptCache = new WeakMap();
+function portTable(d){
+  const key = d.hw.model+'|'+JSON.stringify(d.hw.slots||{}); const c=_ptCache.get(d); if(c && c.key===key) return c;
+  const t={key,list:[],info:{},byShort:{}}; const hw=HW[d.hw.model];
+  const add=(n,i)=>{ t.list.push(n); t.info[n]=i; t.byShort[i.short.toLowerCase()]=n; };
+  if(hw.fixed){
+    for(let n=1;n<=NPORTS;n++){
+      if(hw.vendor==='cisco') add(n,{name:n<=24?`GigabitEthernet1/0/${n}`:`GigabitEthernet1/1/${n-24}`, short:n<=24?`Gi1/0/${n}`:`Gi1/1/${n-24}`, slot:0, p:n, conn:CONNECTED.includes(n), media:n<=24?'10/100/1000BaseTX':(CONNECTED.includes(n)?'1000BaseSX SFP':'Not Present')});
+      else add(n,{name:String(n), short:String(n), slot:0, p:n, conn:CONNECTED.includes(n), media:n<=24?'100/1000T':(CONNECTED.includes(n)?'SFP+SR':'')});
+    }
+  } else {
+    for(const s of hw.slots){ const m=MODS[(d.hw.slots||{})[s]]; if(!m) continue;
+      for(let p=1;p<=m.n;p++){ const n=s*100+p;
+        if(hw.vendor==='cisco') add(n,{name:(m.t==='Te'?'TenGigabitEthernet':'GigabitEthernet')+s+'/0/'+p, short:m.t+s+'/0/'+p, slot:s, p, conn:p<=m.conn, media:m.media});
+        else add(n,{name:SLOTL(s)+p, short:SLOTL(s)+p, slot:s, p, conn:p<=m.conn, media:m.media});
+      } }
+  }
+  _ptCache.set(d,t); return t;
+}
+const plist = d => portTable(d).list;
+const portInfo = (d,n) => portTable(d).info[n] || {name:'?'+n, short:'?'+n, slot:0, p:n, conn:false, media:''};
+const isConn = (d,n) => !!portInfo(d,n).conn;
+function fmtList(d,nums){ // portlista i AOS-S-format: "1-8,25" eller "A1-A8,B3"
+  nums=uniqSort(nums.filter(n=>portTable(d).info[n])); const out=[]; let i=0;
+  while(i<nums.length){ let j=i; while(j+1<nums.length && nums[j+1]===nums[j]+1) j++;
+    const a=portInfo(d,nums[i]).short, b=portInfo(d,nums[j]).short; out.push(i===j?a:a+'-'+b); i=j+1; }
+  return out.join(',');
+}
+function isChassis(d){ return !HW[d.hw.model].fixed; }
+function hwReconcile(d){
+  const L=plist(d), set=new Set(L);
+  for(const k of Object.keys(d.ports)) if(!set.has(+k)) delete d.ports[k];
+  for(const n of L) if(!d.ports[n]) d.ports[n] = d.vendor==='cisco' ? ciscoPortDefault() : arubaPortDefault();
+  if(d.vendor==='aruba'){
+    for(const V of Object.values(d.vlans)){ V.untagged=V.untagged.filter(n=>set.has(n)); V.tagged=V.tagged.filter(n=>set.has(n)); }
+    for(const n of L) if(!Object.values(d.vlans).some(V=>V.untagged.includes(n)||V.tagged.includes(n))){ d.vlans[1].untagged.push(n); }
+    d.vlans[1].untagged.sort((a,b)=>a-b);
+  }
+}
+// Sätt i (modId) eller ta ur (null) en modul. Returnerar {ok, lines}.
+function hwSetModule(d,slot,modId){
+  const hw=HW[d.hw.model]; const lines=[]; slot=+slot;
+  if(hw.fixed || !hw.slots.includes(slot)) return {ok:false,lines:['Ogiltig slot']};
+  const cur=(d.hw.slots||{})[slot]||null; if(cur===modId) return {ok:true,lines};
+  const m=modId?MODS[modId]:null;
+  if(m && m.v!==hw.vendor) return {ok:false,lines:['Modulen passar inte i chassit']};
+  if(hw.supSlots){ const isSupSlot=hw.supSlots.includes(slot);
+    if(m && !!m.sup!==isSupSlot) return {ok:false,lines:[isSupSlot?'Slot '+slot+' är reserverad för supervisor.':'Supervisor kan bara sitta i slot '+hw.supSlots.join(' eller ')+'.']};
+    if(!m && isSupSlot && hw.supSlots.filter(s=>s!==slot && d.hw.slots[s]).length===0) return {ok:false,lines:['Switchen kan inte köras utan supervisor – sätt i en i den andra supervisor-sloten först.']}; }
+  const lbl = hw.vendor==='cisco' ? 'slot '+slot : 'slot '+SLOTL(slot);
+  if(cur){ if(hw.vendor==='cisco') lines.push(ts()+': %IOSXE_OIR-6-REMCARD: Card ('+(MODS[cur].sup?'rp':'fp')+') removed from '+lbl);
+    else lines.push(ts()+' 00076 chassis: Slot '+SLOTL(slot)+' Removed '+MODS[cur].desc); }
+  d.hw.slots = Object.assign({}, d.hw.slots); if(m) d.hw.slots[slot]=modId; else delete d.hw.slots[slot];
+  hwReconcile(d);
+  if(m){ if(hw.vendor==='cisco'){ lines.push(ts()+': %IOSXE_OIR-6-INSCARD: Card ('+(m.sup?'rp':'fp')+') inserted in '+lbl, ts()+': %IOSXE_OIR-6-ONLINECARD: Card ('+(m.sup?'rp':'fp')+') online in '+lbl);
+      if(m.sup && hw.supSlots.some(s=>s!==slot && d.hw.slots[s])) lines.push(ts()+': %REDUNDANCY-5-PEER_MONITOR_EVENT: Active detected a standby insertion (raw-event=PEER_FOUND(4))', ts()+': %RF-5-RF_TERMINAL_STATE: Terminal state reached for (SSO)'); }
+    else lines.push(ts()+' 00077 chassis: Slot '+SLOTL(slot)+' Inserted', ts()+' 00179 chassis: Slot '+SLOTL(slot)+' Ready'); }
+  return {ok:true,lines};
+}
+
 function fakeHash(s){
   let h1=0x811c9dc5, h2=5381;
   for(const ch of String(s)){ const c=ch.charCodeAt(0); h1=Math.imul(h1^c,16777619)>>>0; h2=(Math.imul(h2,33)+c)>>>0; }
@@ -415,7 +510,7 @@ function D(p,h,f){ return {p, h, f, pt:p.split(' ')}; }
 const ARG = {
   '<word>': ()=>true, '<num>': t=>/^\d+$/.test(t),
   '<vlan>': t=>/^\d+$/.test(t) && +t>=1 && +t<=4094,
-  '<vlist>': t=>/^[\d,\-]+$/.test(t), '<plist>': t=>/^[\d,\-]+$/.test(t),
+  '<vlist>': t=>/^[\d,\-]+$/.test(t), '<plist>': t=>/^[A-Ha-h\d][A-Ha-h\d,\-]*$/.test(t),
   '<ip>': t=>/^\d+\.\d+\.\d+\.\d+$/.test(t),
 };
 const ARGNAME = {'<word>':'WORD','<num>':'<siffra>','<vlan>':'<1-4094>','<vlist>':'VLAN-LISTA','<plist>':'PORT-LISTA','<ip>':'A.B.C.D','<rest>':'LINE','<rest?>':'LINE'};
@@ -489,11 +584,11 @@ const KW = {
 /* ---------- gemensam vy (”effektiv” modell) ---------- */
 function carriesVlan(p,v){ return p.untagged===v || p.tagged.includes(v); }
 function eff(dev){ return dev.vendor==='cisco' ? ciscoEff(dev) : arubaEff(dev); }
-function snapshot(dev){ const {mode,ctx,pending,startup,flags,...rest}=dev; return JSON.stringify(rest); }
-function vlanLineUp(e,v){ return CONNECTED.some(n=>{ const p=e.ports[n]; return p && !p.disabled && carriesVlan(p,v); }); }
+function snapshot(dev){ const {mode,ctx,pending,startup,flags,hw,...rest}=dev; return JSON.stringify(rest); }
+function vlanLineUp(e,v){ return e.conn.some(n=>{ const p=e.ports[n]; return p && !p.disabled && carriesVlan(p,v); }); }
 function reach(dev,target){
   const e=eff(dev);
-  const core = v => { const p=e.ports[UPLINK]; return !!p && !p.disabled && p.tagged.includes(v); };
+  const core = v => e.fixed ? (()=>{ const p=e.ports[UPLINK]; return !!p && !p.disabled && p.tagged.includes(v); })() : vlanLineUp(e,v);
   for(const m of e.mgmt) if(m.adminUp && m.ip===target) return true;
   for(const m of e.mgmt) if(m.adminUp && m.lineUp && sameNet(m.ip,target,m.mask)) return core(m.vlan);
   if(e.gw) for(const m of e.mgmt) if(m.adminUp && m.lineUp && sameNet(m.ip,e.gw,m.mask)) return core(m.vlan);
@@ -502,20 +597,73 @@ function reach(dev,target){
 function ownIp(dev,ip){ return eff(dev).mgmt.some(m=>m.ip===ip); }
 function vColorKey(){}
 
-/* ======================= CISCO IOS-XE ======================= */
-const cName = n => n<=24 ? `GigabitEthernet1/0/${n}` : `GigabitEthernet1/1/${n-24}`;
-const cShort = n => n<=24 ? `Gi1/0/${n}` : `Gi1/1/${n-24}`;
-function cParseOne(s){
-  const m=String(s).toLowerCase().replace(/\s+/g,'').match(/^([a-z]*)(\d+)\/(\d+)\/(\d+)$/);
-  if(!m) return null; if(m[1] && !'gigabitethernet'.startsWith(m[1])) return null; if(m[2]!=='1') return null;
-  const sub=+m[3], p=+m[4]; if(sub===0 && p>=1 && p<=24) return p; if(sub===1 && p>=1 && p<=4) return 24+p; return null;
+
+/* ---------- routing och moduler (gemensamt) ---------- */
+function routeTable(d){ // [{type,net,len,mask,via,ifname,vlan}]
+  const e=eff(d), R=[];
+  for(const m of e.mgmt){ if(!(m.adminUp && m.lineUp)) continue; const len=mask2len(m.mask); const net=n2ip((ip2n(m.ip)>>>0)&(ip2n(m.mask)>>>0));
+    R.push({type:'C',net,len,mask:m.mask,vlan:m.vlan,ip:m.ip}); }
+  for(const r of (d.routes||[])) R.push({type:'S',net:r.net,len:mask2len(r.mask),mask:r.mask,gw:r.gw});
+  return R;
 }
-function cParseRange(s){
-  const parts=String(s).replace(/\s*-\s*/g,'-').split(','); const out=[]; let prefix='gi';
+function n2ip(n){ n=n>>>0; return [24,16,8,0].map(s=>(n>>>s)&255).join('.'); }
+function parseRoute(rest){ // "a.b.c.d/len gw" | "a.b.c.d mask gw"
+  const t=rest.trim().split(/\s+/); let net,mask,gw;
+  if(t.length===2 && /\//.test(t[0])){ const [a,l]=t[0].split('/'); if(!ipOk(a)||!(+l>=0&&+l<=32)) return null; net=a; mask=len2mask(+l); gw=t[1]; }
+  else if(t.length===3){ net=t[0]; mask=t[1]; gw=t[2]; } else return null;
+  if(!ipOk(net)||!maskOk(mask)||!ipOk(gw)) return null; net=n2ip((ip2n(net)>>>0)&(ip2n(mask)>>>0)); return {net,mask,gw};
+}
+function cShowRoute(d,o){
+  d.flags.shows.route=true;
+  if(!d.ipRouting){ o.push('Default gateway is '+(d.gw||'not set'),'','Host               Gateway           Last Use    Total Uses  Interface','ICMP redirect cache is empty'); return; }
+  const R=routeTable(d);
+  o.push('Codes: L - local, C - connected, S - static, R - RIP, M - mobile, B - BGP','       D - EIGRP, EX - EIGRP external, O - OSPF, IA - OSPF inter area','       * - candidate default, U - per-user static route, o - ODR','');
+  const def=R.find(r=>r.type==='S'&&r.len===0); o.push(def?'Gateway of last resort is '+def.gw+' to network 0.0.0.0':'Gateway of last resort is not set',''); if(def) o.push('S*    0.0.0.0/0 [1/0] via '+def.gw);
+  R.filter(r=>!(r.type==='S'&&r.len===0)).forEach(r=>{
+    if(r.type==='C') o.push('      '+r.net+'/'+r.len+' is variably subnetted, 2 subnets, 2 masks','C        '+r.net+'/'+r.len+' is directly connected, Vlan'+r.vlan,'L        '+r.ip+'/32 is directly connected, Vlan'+r.vlan);
+    else o.push('S        '+r.net+'/'+r.len+' [1/0] via '+r.gw); });
+}
+function aShowRoute(d,o){
+  d.flags.shows.route=true; const R=routeTable(d);
+  o.push('','                                IP Route Entries','','  Destination        Gateway         VLAN Type      Sub-Type   Metric     Dist.','  ------------------ --------------- ---- --------- ---------- ---------- -----');
+  if(d.gw && !d.ipRouting) o.push('  '+pad('0.0.0.0/0',19)+pad(d.gw,16)+pad('',5)+pad('static',10)+pad('',11)+pad('1',11)+'1');
+  R.forEach(r=>{ if(r.type==='C') o.push('  '+pad(r.net+'/'+r.len,19)+pad((d.vlans[r.vlan]||{}).name||'VLAN'+r.vlan,16)+pad(r.vlan,5)+pad('connected',10)+pad('',11)+pad('1',11)+'0');
+    else o.push('  '+pad(r.net+'/'+r.len,19)+pad(r.gw,16)+pad('',5)+pad('static',10)+pad('',11)+pad('1',11)+'1'); });
+  o.push('  '+pad('127.0.0.0/8',19)+pad('reject',16)+pad('',5)+pad('static',10)+pad('',11)+pad('0',11)+'0','  '+pad('127.0.0.1/32',19)+pad('lo0',16)+pad('',5)+pad('connected',10)+pad('',11)+pad('1',11)+'0');
+}
+function cShowModule(d,o){
+  d.flags.shows.module=true; const hw=HW[d.hw.model], sl=d.hw.slots||{};
+  o.push('Chassis Type: '+hw.chassis,'','Mod Ports Card Type                                   Model          Serial No.','---+-----+--------------------------------------+--------------+--------------');
+  const ids = hw.fixed ? [1] : hw.slots.filter(s=>sl[s]);
+  ids.forEach(s=>{ const m=hw.fixed?null:MODS[sl[s]]; o.push(pad(s,4)+pad(hw.fixed?plist(d).length:m.n,6)+pad(hw.fixed?'Catalyst 9200L 24-port data, 4x1G uplink':m.card,39)+pad(hw.fixed?hw.chassis:sl[s],15)+'JAE22'+(1300+s*7)+'X'+s); });
+  o.push('','Mod Status       Redundancy Role     Operating Redundancy Mode Configured Redundancy Mode','---+-------------+-------------------+-------------------------+--------------------------');
+  const sups = hw.fixed ? [] : (hw.supSlots||[]).filter(s=>sl[s]);
+  ids.forEach(s=>{ const isSup=!hw.fixed && MODS[sl[s]].sup; const role = !isSup ? '' : (s===sups[0]?'Active':'Standby');
+    o.push(pad(s,4)+pad('ok',14)+pad(role,20)+pad(isSup?(sups.length>1?'sso':'non-redundant'):'',26)+(isSup?'sso':'')); });
+  o.push('','Chassis MAC address range: 64 addresses from 6c13.d5a2.0000 to 6c13.d5a2.003f');
+}
+function aShowModules(d,o){
+  d.flags.shows.module=true; const hw=HW[d.hw.model], sl=d.hw.slots||{};
+  o.push('',' Status and Counters - Module Information','','  Chassis: '+hw.chassis+'      Serial Number:   SG6'+(d.hw.model==='a5406r'?'8ZB0123':'0AKZB0FH'),'');
+  if(hw.fixed){ o.push('  Slot-Id Module Description                  Serial Number    Status','  ------- ------------------------------------ ---------------- -------','  Stack   Aruba JL253A 2930F-24G-4SFP+ Switch   CN0AKZB0FH       Up'); return; }
+  o.push('  Management Module: J9827A    Serial Number:   SG68ZB0456      Core Dump: YES','','  Slot  Module Description                          Serial Number    Status','  ----- ------------------------------------------- ---------------- ----------');
+  hw.slots.forEach(s=>{ const m=MODS[sl[s]]; o.push('  '+pad(SLOTL(s),6)+pad(m?'Aruba '+m.desc+' Mod':'',44)+pad(m?'SG6'+(8100+s*13)+'ZK':'',17)+(m?'Up':'')); });
+}
+
+/* ======================= CISCO IOS-XE ======================= */
+const cName = (d,n) => portInfo(d,n).name;
+const cShort = (d,n) => portInfo(d,n).short;
+function cParseOne(d,s){
+  const m=String(s).toLowerCase().replace(/\s+/g,'').match(/^([a-z]*)(\d+\/\d+\/\d+)$/); if(!m) return null;
+  let t; if(!m[1] || 'gigabitethernet'.startsWith(m[1])) t='gi'; else if('tengigabitethernet'.startsWith(m[1])) t='te'; else return null;
+  const n=portTable(d).byShort[t+m[2]]; return n==null?null:n;
+}
+function cParseRange(d,s){
+  const parts=String(s).replace(/\s*-\s*/g,'-').split(','); const out=[]; let prefix='';
   for(let part of parts){ part=part.trim().replace(/\s+/g,''); if(!part) return null;
     const m=part.toLowerCase().match(/^([a-z]*)(\d+\/\d+\/)(\d+)(?:-(\d+))?$/); if(!m) return null;
-    if(m[1]) prefix=m[1]; const a=cParseOne(prefix+m[2]+m[3]); const b=m[4]?cParseOne(prefix+m[2]+m[4]):a;
-    if(a==null||b==null||b<a) return null; for(let i=a;i<=b;i++) out.push(i); }
+    if(m[1]) prefix=m[1]; const a=+m[3], b=m[4]?+m[4]:a; if(b<a) return null;
+    for(let i=a;i<=b;i++){ const n=cParseOne(d,prefix+m[2]+i); if(n==null) return null; out.push(n); } }
   return uniqSort(out);
 }
 function cRangeStr(nums){ // [1..8,25] -> "gi1/0/1-8 , gi1/1/1"
@@ -527,18 +675,19 @@ function cRangeStr(nums){ // [1..8,25] -> "gi1/0/1-8 , gi1/1/1"
 }
 function cIfLower(n){ return n<=24 ? 'gi1/0/'+n : 'gi1/1/'+(n-24); }
 function ciscoPortDefault(){ return {desc:'',mode:'',accessVlan:1,allowed:'all',native:1,shut:false,portfast:false,bpdu:false,nonego:false}; }
-function ciscoFactory(){
-  const ports={}; for(let n=1;n<=NPORTS;n++) ports[n]=ciscoPortDefault();
-  return {vendor:'cisco',hostname:'Switch',enableSecret:null,enablePassword:'',users:{},spe:false,domainLookup:true,domain:'',rsa:0,sshv2:false,banner:'',
-    vlans:{1:{name:'default'}},ports,svis:{1:{ip:'',mask:'',shut:true,desc:''}},gw:'',
+function ciscoFactory(model){
+  model=model||'c9200'; const hw={model, slots:Object.assign({},HW[model].def||{})};
+  const d={vendor:'cisco',hw,hostname:'Switch',enableSecret:null,enablePassword:'',users:{},spe:false,domainLookup:true,domain:'',rsa:0,sshv2:false,banner:'',
+    vlans:{1:{name:'default'}},ports:{},svis:{1:{ip:'',mask:'',shut:true,desc:''}},gw:'',ipRouting:false,routes:[],
     con:{password:'',login:'',exec:'',logsync:false},vty:{password:'',login:'login',transport:'',exec:''},
     ntp:[],stpMode:'rapid-pvst',tz:'',summer:'',
     mode:'user',ctx:null,pending:null,startup:null,flags:{shows:{}}};
+  hwReconcile(d); return d;
 }
 function ciscoEff(dev){
-  const e={vendor:'cisco',hostname:dev.hostname,hostnameSet:dev.hostname!=='Switch',vlans:{},ports:{},mgmt:[],gw:dev.gw};
+  const e={vendor:'cisco',hostname:dev.hostname,hostnameSet:dev.hostname!=='Switch',vlans:{},ports:{},mgmt:[],gw:dev.gw,fixed:!isChassis(dev),conn:plist(dev).filter(n=>isConn(dev,n)),hw:dev.hw,ipRouting:!!dev.ipRouting};
   for(const id in dev.vlans) e.vlans[id]=dev.vlans[id].name;
-  for(let n=1;n<=NPORTS;n++){ const p=dev.ports[n]; let untagged, tagged=[], trunk=false;
+  for(const n of plist(dev)){ const p=dev.ports[n]; let untagged, tagged=[], trunk=false;
     if(p.mode==='trunk'){ trunk=true; const al=(p.allowed==='all'?Object.keys(dev.vlans).map(Number):p.allowed).filter(v=>dev.vlans[v]);
       untagged = al.includes(p.native) ? p.native : null; tagged = al.filter(v=>v!==p.native); }
     else untagged = dev.vlans[p.accessVlan] ? p.accessVlan : null;
@@ -581,10 +730,12 @@ function ciscoRun(d,clean){
     L.push('username '+u+(x.priv!==1?' privilege '+x.priv:'')+(x.secret?' secret 9 '+cSecretHash(x.secret):' password '+cPwOut(d,x.password))); }
   L.push('!','spanning-tree mode '+d.stpMode); if(!clean) L.push('spanning-tree extend system-id'); L.push('!');
   for(const id of Object.keys(d.vlans).map(Number).sort((a,b)=>a-b)){ if(id===1) continue; L.push('vlan '+id,' name '+d.vlans[id].name,'!'); }
-  for(let n=1;n<=NPORTS;n++){ L.push('interface '+cName(n), ...ciscoIfLines(d.ports[n]), '!'); }
+  for(const n of plist(d)){ L.push('interface '+cName(d,n), ...ciscoIfLines(d.ports[n]), '!'); }
   for(const id of Object.keys(d.svis).map(Number).sort((a,b)=>a-b)){ const s=d.svis[id]; L.push('interface Vlan'+id);
     if(s.desc) L.push(' description '+s.desc); L.push(s.ip?' ip address '+s.ip+' '+s.mask:' no ip address'); if(s.shut) L.push(' shutdown'); L.push('!'); }
+  if(d.ipRouting) L.push('ip routing');
   if(d.gw) L.push('ip default-gateway '+d.gw);
+  (d.routes||[]).forEach(r=>L.push('ip route '+r.net+' '+r.mask+' '+r.gw));
   if(!clean) L.push('ip forward-protocol nd','no ip http server','ip http secure-server');
   if(d.sshv2) L.push('ip ssh version 2');
   L.push('!');
@@ -621,8 +772,8 @@ function cEnable(d,a,o){
 }
 function cSave(d,o){ o.push('Building configuration...','[OK]'); d.startup=snapshot(d); }
 function cLoadStartup(d){
-  const f=ciscoFactory(); if(d.startup) Object.assign(f, JSON.parse(d.startup));
-  const keep={startup:d.startup, flags:d.flags}; for(const k of Object.keys(d)) delete d[k]; Object.assign(d,f,keep); d.mode='user'; d.ctx=null; d.pending=null;
+  const f=ciscoFactory(d.hw.model); if(d.startup) Object.assign(f, JSON.parse(d.startup));
+  const keep={startup:d.startup, flags:d.flags, hw:d.hw}; for(const k of Object.keys(d)) delete d[k]; Object.assign(d,f,keep); hwReconcile(d); d.mode='user'; d.ctx=null; d.pending=null;
 }
 function cReload(d,o){
   const proceed=()=>{ d.pending={prompt:'Proceed with reload? [confirm]',fn:(inp,out)=>{
@@ -641,7 +792,7 @@ function cEnsureVlan(d,v,o){ if(!d.vlans[v]){ d.vlans[v]={name:'VLAN'+String(v).
 function cInterface(d,rest,o,rng){
   rest=String(rest).trim(); const m=rest.match(/^vl(?:a|an)?\s*(\d+)$/i);
   if(m && !rng) return cEnterSvi(d,+m[1],o);
-  let ports = rng ? cParseRange(rest) : (()=>{ const n=cParseOne(rest); return n==null?null:[n]; })();
+  let ports = rng ? cParseRange(d,rest) : (()=>{ const n=cParseOne(d,rest); return n==null?null:[n]; })();
   if(!ports){ o.push("% Invalid input detected at '^' marker."); return; }
   d.mode='if'; d.ctx={ports,range:!!rng};
 }
@@ -649,7 +800,7 @@ function cEnterSvi(d,id,o){ if(id<1||id>4094){ o.push("% Invalid input detected 
   if(!d.svis[id]) d.svis[id]={ip:'',mask:'',shut:false,desc:''}; d.mode='svi'; d.ctx={svi:id}; }
 function cPorts(d){ return d.ctx.ports.map(n=>d.ports[n]); }
 function cLinkLog(d,o,n,shut){
-  const name=cName(n), conn=CONNECTED.includes(n);
+  const name=cName(d,n), conn=isConn(d,n);
   if(shut){ o.push(ts()+': %LINK-5-CHANGED: Interface '+name+', changed state to administratively down');
     if(conn) o.push(ts()+': %LINEPROTO-5-UPDOWN: Line protocol on Interface '+name+', changed state to down'); }
   else { o.push(ts()+': %LINK-3-UPDOWN: Interface '+name+', changed state to '+(conn?'up':'down'));
@@ -678,37 +829,37 @@ function cShowVersion(d,o){
   o.push('Cisco IOS XE Software, Version 17.09.04a','Cisco IOS Software [Cupertino], Catalyst L3 Switch Software (CAT9K_LITE_IOSXE), Version 17.9.4a, RELEASE SOFTWARE (fc3)',
   'Technical Support: http://www.cisco.com/techsupport','','ROM: IOS-XE ROMMON','BOOTLDR: System Bootstrap, Version 17.9.1r','',
   d.hostname+' uptime is 2 hours, 14 minutes','System returned to ROM by Reload Command','System image file is "flash:packages.conf"','',
-  'cisco C9200L-24T-4G (ARM64) processor with 600000K/6147K bytes of memory.','28 Gigabit Ethernet interfaces','2048K bytes of non-volatile configuration memory.','',
+  'cisco '+HW[d.hw.model].chassis+' (ARM64) processor with 600000K/6147K bytes of memory.',plist(d).length+' Ethernet interfaces','2048K bytes of non-volatile configuration memory.','',
   'Switch Ports Model              SW Version        SW Image','------ ----- -----              ----------        ----------',
-  '*    1 28    C9200L-24T-4G      17.09.04a         CAT9K_LITE_IOSXE','','Configuration register is 0x102'); }
+  '*    1 '+pad(plist(d).length,6)+pad(HW[d.hw.model].chassis,19)+'17.09.04a         CAT9K_IOSXE','','Configuration register is 0x102'); }
 function cShowVlan(d,o,only){
   o.push('','VLAN Name                             Status    Ports','---- -------------------------------- --------- -------------------------------');
   const ids=Object.keys(d.vlans).map(Number).sort((a,b)=>a-b).filter(v=>only==null||v===only);
-  for(const id of ids){ const ps=[]; for(let n=1;n<=NPORTS;n++){ const p=d.ports[n]; if(p.mode!=='trunk' && p.accessVlan===id) ps.push(cShort(n)); }
+  for(const id of ids){ const ps=[]; for(const n of plist(d)){ const p=d.ports[n]; if(p.mode!=='trunk' && p.accessVlan===id) ps.push(cShort(d,n)); }
     const chunks=[]; for(let i=0;i<ps.length;i+=4) chunks.push(ps.slice(i,i+4).join(', '));
     o.push(pad(id,5)+pad(d.vlans[id].name,33)+pad('active',10)+(chunks[0]||'').trimEnd());
     for(let i=1;i<chunks.length;i++) o.push(' '.repeat(48)+chunks[i]); }
   if(only==null) o.push('1002 fddi-default                     act/unsup','1003 token-ring-default               act/unsup','1004 fddinet-default                  act/unsup','1005 trnet-default                    act/unsup');
   if(only!=null && !ids.length){ o.length-=2; o.push('VLAN id '+only+' not found in current VLAN database'); }
 }
-function cIfStatus(d,n){ const p=d.ports[n]; if(p.shut) return 'disabled'; if(p.mode!=='trunk' && !d.vlans[p.accessVlan]) return 'inactive'; return CONNECTED.includes(n)?'connected':'notconnect'; }
+function cIfStatus(d,n){ const p=d.ports[n]; if(p.shut) return 'disabled'; if(p.mode!=='trunk' && !d.vlans[p.accessVlan]) return 'inactive'; return isConn(d,n)?'connected':'notconnect'; }
 function cShowStatus(d,o){
   o.push('','Port         Name               Status       Vlan       Duplex  Speed Type');
-  for(let n=1;n<=NPORTS;n++){ const p=d.ports[n]; const st=cIfStatus(d,n), up=st==='connected';
-    o.push(pad(cShort(n),13)+pad(p.desc,19)+pad(st,13)+pad(p.mode==='trunk'?'trunk':p.accessVlan,11)+pad(up?'a-full':'auto',8)+pad(up?'a-1000':'auto',6)+(n<=24?'10/100/1000BaseTX':(up?'1000BaseSX SFP':'Not Present'))); }
+  for(const n of plist(d)){ const p=d.ports[n]; const st=cIfStatus(d,n), up=st==='connected';
+    o.push(pad(cShort(d,n),13)+pad(p.desc,19)+pad(st,13)+pad(p.mode==='trunk'?'trunk':p.accessVlan,11)+pad(up?'a-full':'auto',8)+pad(up?(/10G/.test(portInfo(d,n).media)?'a-10G':'a-1000'):'auto',7)+portInfo(d,n).media); }
 }
 function cShowTrunk(d,o){
-  const tp=[]; for(let n=1;n<=NPORTS;n++){ const p=d.ports[n]; if(p.mode==='trunk' && !p.shut && CONNECTED.includes(n)) tp.push(n); }
+  const tp=[]; for(const n of plist(d)){ const p=d.ports[n]; if(p.mode==='trunk' && !p.shut && isConn(d,n)) tp.push(n); }
   if(!tp.length) return;
   const e=ciscoEff(d);
   o.push('','Port        Mode             Encapsulation  Status        Native vlan');
-  tp.forEach(n=>o.push(pad(cShort(n),12)+pad('on',17)+pad('802.1q',15)+pad('trunking',14)+d.ports[n].native));
+  tp.forEach(n=>o.push(pad(cShort(d,n),12)+pad('on',17)+pad('802.1q',15)+pad('trunking',14)+d.ports[n].native));
   o.push('','Port        Vlans allowed on trunk');
-  tp.forEach(n=>{ const p=d.ports[n]; o.push(pad(cShort(n),12)+(p.allowed==='all'?'1-4094':(p.allowed.length?compress(p.allowed):'none'))); });
+  tp.forEach(n=>{ const p=d.ports[n]; o.push(pad(cShort(d,n),12)+(p.allowed==='all'?'1-4094':(p.allowed.length?compress(p.allowed):'none'))); });
   o.push('','Port        Vlans allowed and active in management domain');
-  tp.forEach(n=>{ const p=e.ports[n]; const v=uniqSort([...(p.untagged?[p.untagged]:[]),...p.tagged]); o.push(pad(cShort(n),12)+(v.length?compress(v):'none')); });
+  tp.forEach(n=>{ const p=e.ports[n]; const v=uniqSort([...(p.untagged?[p.untagged]:[]),...p.tagged]); o.push(pad(cShort(d,n),12)+(v.length?compress(v):'none')); });
   o.push('','Port        Vlans in spanning tree forwarding state and not pruned');
-  tp.forEach(n=>{ const p=e.ports[n]; const v=uniqSort([...(p.untagged?[p.untagged]:[]),...p.tagged]); o.push(pad(cShort(n),12)+(v.length?compress(v):'none')); });
+  tp.forEach(n=>{ const p=e.ports[n]; const v=uniqSort([...(p.untagged?[p.untagged]:[]),...p.tagged]); o.push(pad(cShort(d,n),12)+(v.length?compress(v):'none')); });
 }
 function cShowIpBrief(d,o){
   const e=ciscoEff(d);
@@ -716,27 +867,27 @@ function cShowIpBrief(d,o){
   for(const id of Object.keys(d.svis).map(Number).sort((a,b)=>a-b)){ const s=d.svis[id];
     const st = s.shut ? 'administratively down' : (d.vlans[id]?'up':'down'); const pr = !s.shut && d.vlans[id] && vlanLineUp(e,id) ? 'up':'down';
     o.push(pad('Vlan'+id,23)+pad(s.ip||'unassigned',16)+'YES '+pad(s.ip?'manual':'unset',7)+pad(st,22)+pr); }
-  for(let n=1;n<=NPORTS;n++){ const p=d.ports[n]; const c=CONNECTED.includes(n);
-    o.push(pad(cName(n),23)+pad('unassigned',16)+'YES '+pad('unset',7)+pad(p.shut?'administratively down':(c?'up':'down'),22)+(!p.shut&&c?'up':'down')); }
+  for(const n of plist(d)){ const p=d.ports[n]; const c=isConn(d,n);
+    o.push(pad(cName(d,n),23)+pad('unassigned',16)+'YES '+pad('unset',7)+pad(p.shut?'administratively down':(c?'up':'down'),22)+(!p.shut&&c?'up':'down')); }
 }
 function cShowIf(d,rest,o){
-  let m=rest.trim().match(/^(.*?)\s+(switchport)$/i); const ifs = m ? m[1] : rest.trim(); const n=cParseOne(ifs);
+  let m=rest.trim().match(/^(.*?)\s+(switchport)$/i); const ifs = m ? m[1] : rest.trim(); const n=cParseOne(d,ifs);
   if(n==null){ o.push("% Invalid input detected at '^' marker."); return; }
   const p=d.ports[n];
   if(m){ const vn=v=>v+' ('+(d.vlans[v]?d.vlans[v].name:'Inactive')+')';
-    o.push('Name: '+cShort(n),'Switchport: Enabled','Administrative Mode: '+(p.mode==='trunk'?'trunk':p.mode==='access'?'static access':'dynamic auto'),
+    o.push('Name: '+cShort(d,n),'Switchport: Enabled','Administrative Mode: '+(p.mode==='trunk'?'trunk':p.mode==='access'?'static access':'dynamic auto'),
       'Operational Mode: '+(p.shut?'down':p.mode==='trunk'?'trunk':'static access'),'Administrative Trunking Encapsulation: dot1q',
       'Negotiation of Trunking: '+(p.nonego||p.mode==='access'?'Off':'On'),'Access Mode VLAN: '+vn(p.accessVlan),'Trunking Native Mode VLAN: '+vn(p.native),
       'Trunking VLANs Enabled: '+(p.allowed==='all'?'ALL':(p.allowed.length?compress(p.allowed):'NONE'))); return; }
   const st=cIfStatus(d,n), up=st==='connected';
-  o.push(cName(n)+' is '+(p.shut?'administratively down':up?'up':'down')+', line protocol is '+(up?'up (connected)':'down ('+st+')'),
+  o.push(cName(d,n)+' is '+(p.shut?'administratively down':up?'up':'down')+', line protocol is '+(up?'up (connected)':'down ('+st+')'),
     '  Hardware is Gigabit Ethernet, address is 6c13.d5a2.'+(1000+n).toString(16),(p.desc?'  Description: '+p.desc:'  (ingen beskrivning)'),
-    '  MTU 1500 bytes, BW '+(up?'1000000':'10000')+' Kbit/sec, DLY 10 usec,', '  '+(up?'Full-duplex, 1000Mb/s':'Auto-duplex, Auto-speed')+', media type is '+(n<=24?'10/100/1000BaseTX':'SFP'));
+    '  MTU 1500 bytes, BW '+(up?'1000000':'10000')+' Kbit/sec, DLY 10 usec,', '  '+(up?'Full-duplex, 1000Mb/s':'Auto-duplex, Auto-speed')+', media type is '+portInfo(d,n).media);
 }
 function cShowRunIf(d,rest,o){
-  const n=cParseOne(rest); const m=String(rest).trim().match(/^vl(?:an?)?\s*(\d+)$/i);
+  const n=cParseOne(d,rest); const m=String(rest).trim().match(/^vl(?:an?)?\s*(\d+)$/i);
   let L;
-  if(n!=null) L=['interface '+cName(n),...ciscoIfLines(d.ports[n])];
+  if(n!=null) L=['interface '+cName(d,n),...ciscoIfLines(d.ports[n])];
   else if(m && d.svis[+m[1]]){ const s=d.svis[+m[1]]; L=['interface Vlan'+m[1]]; if(s.desc)L.push(' description '+s.desc); L.push(s.ip?' ip address '+s.ip+' '+s.mask:' no ip address'); if(s.shut)L.push(' shutdown'); }
   else { o.push("% Invalid input detected at '^' marker."); return; }
   o.push('Building configuration...','','Current configuration : '+(L.join('\n').length+10)+' bytes','!',...L,'end');
@@ -747,7 +898,7 @@ function cShowStp(d,o){
     'Portfast Default                        is disabled','PortFast BPDU Guard Default             is disabled','Portfast BPDU Filter Default            is disabled','Loopguard Default                       is disabled','',
     'Name                   Blocking Listening Learning Forwarding STP Active','---------------------- -------- --------- -------- ---------- ----------');
   let tot=0, cnt=0;
-  for(const id of Object.keys(d.vlans).map(Number).sort((a,b)=>a-b)){ const f=CONNECTED.filter(n=>!e.ports[n].disabled && carriesVlan(e.ports[n],id)).length;
+  for(const id of Object.keys(d.vlans).map(Number).sort((a,b)=>a-b)){ const f=e.conn.filter(n=>!e.ports[n].disabled && carriesVlan(e.ports[n],id)).length;
     if(!f) continue; cnt++; tot+=f; o.push(pad('VLAN'+String(id).padStart(4,'0'),23)+pad('       0',9)+pad('        0',10)+pad('       0',9)+String(f).padStart(10)+String(f).padStart(11)); }
   o.push('---------------------- -------- --------- -------- ---------- ----------', pad(cnt+' vlans',23)+pad('       0',9)+pad('        0',10)+pad('       0',9)+String(tot).padStart(10)+String(tot).padStart(11));
 }
@@ -761,7 +912,7 @@ function doPing(d,target,o){
   } else {
     if(ok) o.push(target+' is alive, time = 1 ms'); else { o.push('Request timed out.'); o.delay=1500; }
   }
-  if(ok && !ownIp(d,target)) d.flags.pingOk=true;
+  if(ok && !ownIp(d,target)){ d.flags.pingOk=true; d.flags.pinged=Object.assign({},d.flags.pinged,{[target]:true}); }
 }
 function cShowFlag(k){ return d=>{ d.flags.shows[k]=true; }; }
 
@@ -779,7 +930,7 @@ C.priv=[
   D('exit','Logga ut',(d,a,o)=>{ d.mode='user'; o.push('',d.hostname+' con0 is now available','','Press RETURN to get started.'); }),
   D('show running-config','Aktuell konfiguration (RAM)',(d,a,o)=>{ d.flags.shows.run=true; o.push(...ciscoRun(d)); }),
   D('show running-config interface <rest>','Ett interface',(d,a,o,l,r)=>{ d.flags.shows.run=true; cShowRunIf(d,r,o); }),
-  D('show startup-config','Sparad konfiguration (NVRAM)',(d,a,o)=>{ if(!d.startup){ o.push('startup-config is not present'); return; } const t=ciscoFactory(); Object.assign(t,JSON.parse(d.startup)); o.push(...ciscoRun(t).slice(2)); }),
+  D('show startup-config','Sparad konfiguration (NVRAM)',(d,a,o)=>{ if(!d.startup){ o.push('startup-config is not present'); return; } const t=ciscoFactory(d.hw.model); Object.assign(t,JSON.parse(d.startup)); t.hw=d.hw; hwReconcile(t); o.push(...ciscoRun(t).slice(2)); }),
   D('show vlan brief','VLAN-översikt',(d,a,o)=>{ d.flags.shows.vlan=true; cShowVlan(d,o); }),
   D('show vlan','VLAN-översikt',(d,a,o)=>{ d.flags.shows.vlan=true; cShowVlan(d,o); }),
   D('show vlan id <vlan>','En VLAN',(d,a,o)=>{ d.flags.shows.vlan=true; cShowVlan(d,o,+a[0]); }),
@@ -792,6 +943,8 @@ C.priv=[
     if(d.rsa) o.push('SSH Enabled - version '+(d.sshv2?'2.0':'1.99'),'Authentication methods:publickey,keyboard-interactive,password','Authentication timeout: 120 secs; Authentication retries: 3','Minimum expected Diffie Hellman key size : 2048 bits','IOS Keys in SECSH format(ssh-rsa, base64 encoded): '+d.hostname);
     else o.push('SSH Disabled - version 1.99','%Please create RSA keys to enable SSH (and of atleast 768 bits for SSH v2).'); }),
   D('show version','Version',(d,a,o)=>cShowVersion(d,o)),
+  D('show module','Moduler i chassit',(d,a,o)=>cShowModule(d,o)),
+  D('show ip route','Routingtabell',(d,a,o)=>cShowRoute(d,o)),
   D('show spanning-tree summary','Spanning tree-sammanfattning',(d,a,o)=>{ d.flags.shows.stp=true; cShowStp(d,o); }),
   D('show spanning-tree','Spanning tree',(d,a,o)=>{ d.flags.shows.stp=true; cShowStp(d,o); }),
   D('show ntp associations','NTP-servrar',(d,a,o)=>{ if(!d.ntp.length){ o.push('%NTP is not enabled.'); return; }
@@ -875,8 +1028,12 @@ C.config=[
   D('interface range <rest>','Flera interface samtidigt',(d,a,o,l,r)=>cInterface(d,r,o,true)),
   D('interface vlan <num>','VLAN-interface (SVI) för management',(d,a,o)=>cEnterSvi(d,+a[0],o)),
   D('no interface vlan <num>','Ta bort SVI',(d,a,o)=>{ if(a[0]==='1'){ o.push('% Not allowed to delete Vlan1'); return; } delete d.svis[+a[0]]; }),
-  D('default interface <rest>','Återställ interface till fabriksinställning',(d,a,o,l,r)=>{ const L=cParseRange(r); if(!L){ o.push("% Invalid input detected at '^' marker."); return; }
-    L.forEach(n=>{ d.ports[n]=ciscoPortDefault(); o.push('Interface '+cName(n)+' set to default configuration'); }); }),
+  D('default interface <rest>','Återställ interface till fabriksinställning',(d,a,o,l,r)=>{ const L=cParseRange(d,r); if(!L){ o.push("% Invalid input detected at '^' marker."); return; }
+    L.forEach(n=>{ d.ports[n]=ciscoPortDefault(); o.push('Interface '+cName(d,n)+' set to default configuration'); }); }),
+  D('ip routing','Slå på routing mellan VLAN (lager 3)',d=>{ d.ipRouting=true; }),
+  D('no ip routing','',d=>{ d.ipRouting=false; }),
+  D('ip route <ip> <ip> <ip>','Statisk route: nät mask nästa-hopp',(d,a,o)=>{ const r=parseRoute(a.join(' ')); if(!r){ o.push('%Inconsistent address and mask'); return; } d.routes=(d.routes||[]).filter(x=>!(x.net===r.net&&x.mask===r.mask)); d.routes.push(r); }),
+  D('no ip route <ip> <ip> <ip>','',(d,a)=>{ const r=parseRoute(a.join(' ')); if(r) d.routes=(d.routes||[]).filter(x=>!(x.net===r.net&&x.mask===r.mask)); }),
   D('ip default-gateway <ip>','Standardgateway för management',(d,a,o)=>{ if(!ipOk(a[0])){ o.push("% Invalid input detected at '^' marker."); return; } d.gw=a[0]; }),
   D('no ip default-gateway','',d=>{ d.gw=''; }),
   D('line console <num>','Konsolporten',(d,a,o)=>cLine(d,'con',+a[0],null,o)),
@@ -915,14 +1072,14 @@ C.if=[
   D('switchport trunk native vlan <vlan>','Otaggad VLAN på trunken',(d,a)=>{ cPorts(d).forEach(p=>p.native=+a[0]); }),
   D('no switchport trunk native vlan','',d=>{ cPorts(d).forEach(p=>p.native=1); }),
   D('switchport trunk encapsulation <word>','(Behövs inte på Catalyst 9200 – bara 802.1Q finns)',(d,a,o)=>{ o.push("% Invalid input detected at '^' marker.",'(Tips: Catalyst 9200 kan bara 802.1Q, så kommandot finns inte. På äldre 3560/3750 krävs det före "switchport mode trunk".)'); }),
-  D('switchport nonegotiate','Stäng av DTP-förhandling',(d,a,o)=>{ for(const n of d.ctx.ports){ const p=d.ports[n]; if(!p.mode){ o.push("Command rejected: Conflict between 'nonegotiate' and 'dynamic' status on this interface: "+cShort(n)+'.'); continue; } p.nonego=true; } }),
+  D('switchport nonegotiate','Stäng av DTP-förhandling',(d,a,o)=>{ for(const n of d.ctx.ports){ const p=d.ports[n]; if(!p.mode){ o.push("Command rejected: Conflict between 'nonegotiate' and 'dynamic' status on this interface: "+cShort(d,n)+'.'); continue; } p.nonego=true; } }),
   D('no switchport nonegotiate','',d=>{ cPorts(d).forEach(p=>p.nonego=false); }),
   D('shutdown','Stäng av porten',(d,a,o)=>{ for(const n of d.ctx.ports){ const p=d.ports[n]; if(!p.shut){ p.shut=true; cLinkLog(d,o,n,true); } } }),
   D('no shutdown','Aktivera porten',(d,a,o)=>{ for(const n of d.ctx.ports){ const p=d.ports[n]; if(p.shut){ p.shut=false; cLinkLog(d,o,n,false); } } }),
   D('spanning-tree portfast','Ändport – gå direkt till forwarding',(d,a,o)=>{ cPorts(d).forEach(p=>p.portfast=true);
     o.push('%Warning: portfast should only be enabled on ports connected to a single',' host. Connecting hubs, concentrators, switches, bridges, etc... to this',' interface  when portfast is enabled, can cause temporary bridging loops.',' Use with CAUTION','');
     if(d.ctx.range) o.push('%Portfast will be configured in '+d.ctx.ports.length+' interfaces due to the range command',' but will only have effect when the interfaces are in a non-trunking mode.');
-    else o.push('%Portfast has been configured on '+cName(d.ctx.ports[0])+' but will only',' have effect when the interface is in a non-trunking mode.'); }),
+    else o.push('%Portfast has been configured on '+cName(d,d.ctx.ports[0])+' but will only',' have effect when the interface is in a non-trunking mode.'); }),
   D('no spanning-tree portfast','',d=>{ cPorts(d).forEach(p=>p.portfast=false); }),
   D('spanning-tree bpduguard enable','Stäng porten om en switch kopplas in',d=>{ cPorts(d).forEach(p=>p.bpdu=true); }),
   D('spanning-tree bpduguard disable','',d=>{ cPorts(d).forEach(p=>p.bpdu=false); }),
@@ -994,16 +1151,17 @@ function ciscoDefsFor(d){ return C[d.mode]; }
 
 /* ======================= ARUBA AOS-S (2930F) ======================= */
 function arubaPortDefault(){ return {name:'',disabled:false,edge:false,bpdu:false}; }
-function arubaFactory(){
-  const ports={}; for(let n=1;n<=NPORTS;n++) ports[n]=arubaPortDefault();
-  return {vendor:'aruba',hostname:'Aruba-2930F-24G-4SFPP',vlans:{1:{name:'DEFAULT_VLAN',untagged:range(1,NPORTS),tagged:[],ip:'dhcp',mask:''}},ports,
+function arubaFactory(model){
+  model=model||'a2930'; const hw={model, slots:Object.assign({},HW[model].def||{})};
+  const d={vendor:'aruba',hw,hostname:model==='a2930'?'Aruba-2930F-24G-4SFPP':'Aruba-5406Rzl2',vlans:{1:{name:'DEFAULT_VLAN',untagged:[],tagged:[],ip:'dhcp',mask:''}},ports:{},ipRouting:false,routes:[],
     mgrUser:'',mgrPass:'',operUser:'',operPass:'',telnet:true,ssh:true,sshKey:true,web:true,banner:'',gw:'',stp:false,sntp:[],sntpUnicast:false,timesync:'',tz:0,dst:'',idle:0,
     mode:'mgr',ctx:null,pending:null,startup:null,flags:{shows:{}}};
+  hwReconcile(d); return d;
 }
 function arubaEff(dev){
-  const e={vendor:'aruba',hostname:dev.hostname,hostnameSet:dev.hostname!=='Aruba-2930F-24G-4SFPP',vlans:{},ports:{},mgmt:[],gw:dev.gw};
+  const e={vendor:'aruba',hostname:dev.hostname,hostnameSet:!/^Aruba-(2930F-24G-4SFPP|5406Rzl2)$/.test(dev.hostname),vlans:{},ports:{},mgmt:[],gw:dev.gw,fixed:!isChassis(dev),conn:plist(dev).filter(n=>isConn(dev,n)),hw:dev.hw,ipRouting:!!dev.ipRouting};
   for(const id in dev.vlans) e.vlans[id]=dev.vlans[id].name;
-  for(let n=1;n<=NPORTS;n++){ let untagged=null; const tagged=[];
+  for(const n of plist(dev)){ let untagged=null; const tagged=[];
     for(const id in dev.vlans){ const V=dev.vlans[id]; if(V.untagged.includes(n)) untagged=+id; if(V.tagged.includes(n)) tagged.push(+id); }
     const p=dev.ports[n]; e.ports[n]={untagged,tagged:tagged.sort((a,b)=>a-b),trunk:tagged.length>0,disabled:p.disabled,edge:p.edge,bpdu:p.bpdu,desc:p.name,access:true}; }
   for(const id in dev.vlans){ const V=dev.vlans[id]; if(V.ip && V.ip!=='dhcp') e.mgmt.push({vlan:+id,ip:V.ip,mask:V.mask,adminUp:true}); }
@@ -1025,7 +1183,12 @@ function aTag(d,v,ports){ const V=d.vlans[v]; for(const n of ports){ V.untagged=
 function aNoUntag(d,v,ports){ const V=d.vlans[v]; for(const n of ports){ if(!V.untagged.includes(n)) continue; V.untagged=V.untagged.filter(x=>x!==n); if(v!==1) aFix(d,n); } }
 function aNoTag(d,v,ports){ const V=d.vlans[v]; for(const n of ports){ V.tagged=V.tagged.filter(x=>x!==n); aFix(d,n); } }
 function aEnsure(d,v){ if(!d.vlans[v]) d.vlans[v]={name:'VLAN'+v,untagged:[],tagged:[],ip:'',mask:''}; return d.vlans[v]; }
-function aPorts(s,o){ const L=parseNumList(s,1,NPORTS); if(!L) o.push('Module not present for port or invalid port: '+s); return L; }
+function aPorts(d,s,o){ let L=null;
+  if(!isChassis(d)) L=parseNumList(s,1,NPORTS);
+  else { const t=portTable(d); L=[]; for(const part of String(s).split(',')){ const m=part.trim().toUpperCase().match(/^([A-H])(\d+)(?:-([A-H])?(\d+))?$/); if(!m || (m[3]&&m[3]!==m[1])){ L=null; break; }
+      const a=+m[2], b=m[4]?+m[4]:a; if(b<a){ L=null; break; } for(let i=a;i<=b;i++){ const n=t.byShort[(m[1]+i).toLowerCase()]; if(n==null){ L=null; break; } L.push(n); } if(!L) break; }
+    if(L) L=uniqSort(L); }
+  if(!L) o.push('Module not present for port or invalid port: '+s); return L; }
 function aIp(rest){ rest=rest.trim(); if(/^dhcp-bootp$/i.test(rest)) return {ip:'dhcp',mask:''};
   let m=rest.match(/^(\S+)\/(\d+)$/); if(m && ipOk(m[1]) && +m[2]>=1 && +m[2]<=32) return {ip:m[1],mask:len2mask(+m[2])};
   m=rest.match(/^(\S+)\s+(\S+)$/); if(m && ipOk(m[1]) && maskOk(m[2])) return {ip:m[1],mask:m[2]}; return null; }
@@ -1042,8 +1205,8 @@ function aBanner(d,rest,o){ rest=rest.trim(); if(!rest){ o.push('Incomplete inpu
   const cont=(inp)=>{ const i=inp.indexOf(delim); if(i>=0){ lines.push(inp.slice(0,i)); d.banner=lines.join('\n').trim(); } else { lines.push(inp); d.pending={prompt:'',fn:cont}; } };
   d.pending={prompt:'',fn:cont}; }
 function aSave(d){ d.startup=snapshot(d); }
-function aLoadStartup(d){ const f=arubaFactory(); if(d.startup) Object.assign(f,JSON.parse(d.startup));
-  const keep={startup:d.startup,flags:d.flags}; for(const k of Object.keys(d)) delete d[k]; Object.assign(d,f,keep); d.mode='mgr'; d.ctx=null; d.pending=null; }
+function aLoadStartup(d){ const f=arubaFactory(d.hw.model); if(d.startup) Object.assign(f,JSON.parse(d.startup));
+  const keep={startup:d.startup,flags:d.flags,hw:d.hw}; for(const k of Object.keys(d)) delete d[k]; Object.assign(d,f,keep); hwReconcile(d); d.mode='mgr'; d.ctx=null; d.pending=null; }
 function aReload(d,o){
   const go=()=>{ d.pending={prompt:'This command will reboot the device. Any unsaved configuration will be lost.\nContinue [y/n]? ',fn:(inp,out)=>{ if(!/^y/i.test(inp.trim())) return; aLoadStartup(d);
     out.push('','Rebooting the system...','','ROM information:','  Build directory: /ws/swbuildm/rel_tacoma_qaoff/code/build/lvm','  Build date:      Jan 12 2024','','Booting Primary Software Image...','','Press any key to continue'); }}; };
@@ -1054,13 +1217,13 @@ function aShowVlans(d,o){
     '  VLAN ID Name                             | Status     Voice Jumbo','  ------- -------------------------------- + ---------- ----- -----');
   for(const id of Object.keys(d.vlans).map(Number).sort((a,b)=>a-b)) o.push('  '+pad(id,8)+pad(d.vlans[id].name,33)+'| '+pad('Port-based',11)+pad('No',6)+'No');
 }
-function aPortUp(d,n){ return !d.ports[n].disabled && CONNECTED.includes(n); }
+function aPortUp(d,n){ return !d.ports[n].disabled && isConn(d,n); }
 function aShowVlan(d,v,o){ const V=d.vlans[v]; if(!V){ o.push('VLAN '+v+' not found.'); return; }
   o.push('',' Status and Counters - VLAN Information - VLAN '+v,'','  VLAN ID : '+v,'  Name : '+V.name,'  Status : Port-based','  Voice : No','  Jumbo : No','',
     '  Port Information Mode     Unknown VLAN Status','  ---------------- -------- ------------ ----------');
   const rows=V.untagged.map(n=>[n,'Untagged']).concat(V.tagged.map(n=>[n,'Tagged'])).sort((a,b)=>a[0]-b[0]);
-  rows.forEach(([n,m])=>o.push('  '+pad(n,17)+pad(m,9)+pad('Learn',13)+(aPortUp(d,n)?'Up':'Down'))); }
-function aShowVlanPorts(d,s,o,detail){ const L=aPorts(s,o); if(!L) return;
+  rows.forEach(([n,m])=>o.push('  '+pad(portInfo(d,n).short,17)+pad(m,9)+pad('Learn',13)+(aPortUp(d,n)?'Up':'Down'))); }
+function aShowVlanPorts(d,s,o,detail){ const L=aPorts(d,s,o); if(!L) return;
   o.push('',' Status and Counters - VLAN Information - for ports '+s,'',
     '  VLAN ID Name                 | Status     Voice Jumbo'+(detail?' Mode':''),'  ------- -------------------- + ---------- ----- -----'+(detail?' --------':''));
   for(const id of Object.keys(d.vlans).map(Number).sort((a,b)=>a-b)){ const V=d.vlans[id];
@@ -1068,8 +1231,8 @@ function aShowVlanPorts(d,s,o,detail){ const L=aPorts(s,o); if(!L) return;
     o.push('  '+pad(id,8)+pad(V.name,21)+'| '+pad('Port-based',11)+pad('No',6)+pad('No',6)+(detail?(u?'Untagged':'Tagged'):'')); } }
 function aShowIfBrief(d,o){
   o.push('',' Status and Counters - Port Status','','                          | Intrusion                           Flow  Bcast','  Port         Type       | Alert     Enabled Status Mode       Ctrl  Limit','  ------------ ---------- + --------- ------- ------ ---------- ----- ------');
-  for(let n=1;n<=NPORTS;n++){ const p=d.ports[n]; const up=aPortUp(d,n);
-    o.push('  '+pad(n,13)+pad(n<=24?'100/1000T':(CONNECTED.includes(n)?'SFP+SR':''),11)+'| '+pad('No',10)+pad(p.disabled?'No':'Yes',8)+pad(up?'Up':'Down',7)+pad(up?'1000FDx':'1000FDx',11)+pad('off',6)+'0'); } }
+  for(const n of plist(d)){ const p=d.ports[n]; const up=aPortUp(d,n);
+    o.push('  '+pad(portInfo(d,n).short,13)+pad(portInfo(d,n).media,11)+'| '+pad('No',10)+pad(p.disabled?'No':'Yes',8)+pad(up?'Up':'Down',7)+pad(up?'1000FDx':'1000FDx',11)+pad('off',6)+'0'); } }
 function aShowIp(d,o){
   o.push('',' Internet (IP) Service','','  IP Routing : Disabled','','  Default Gateway : '+d.gw,'  Default TTL     : 64','  Arp Age         : 20','  Domain Suffix   :','  DNS server      :','',
     '                     |                                            Proxy ARP','  VLAN               | IP Config  IP Address      Subnet Mask     Std Local','  ------------------ + ---------- --------------- --------------- -----------');
@@ -1077,25 +1240,28 @@ function aShowIp(d,o){
     o.push('  '+pad(V.name,19)+'| '+pad(V.ip==='dhcp'?'DHCP/Bootp':V.ip?'Manual':'Disabled',11)+pad(V.ip==='dhcp'?'':V.ip,16)+pad(V.ip==='dhcp'?'':V.mask,16)+(V.ip&&V.ip!=='dhcp'?'No  No':'')); } }
 function arubaRun(d,clean){
   const L=[];
-  if(!clean) L.push('Running configuration:','','; JL253A Configuration Editor; Created on release #WC.16.11.0012','; Ver #14:41.44.00.04.19.02.13.98.82.34.61.18.28.f3.84.9c.63.ff.37.27:05');
-  L.push('hostname "'+d.hostname+'"'); if(!clean) L.push('module 1 type jl253a');
+  const core=isChassis(d);
+  if(!clean) L.push('Running configuration:','','; '+(core?'J9850A':'JL253A')+' Configuration Editor; Created on release #'+(core?'KB':'WC')+'.16.11.0012','; Ver #14:41.44.00.04.19.02.13.98.82.34.61.18.28.f3.84.9c.63.ff.37.27:05');
+  L.push('hostname "'+d.hostname+'"'); if(!clean && !core) L.push('module 1 type jl253a');
   if(d.idle) L.push('console idle-timeout '+d.idle);
   if(d.banner) L.push('banner motd "'+d.banner.replace(/\n/g,' ')+'"');
   if(d.dst) L.push('time daylight-time-rule '+d.dst); if(d.tz) L.push('time timezone '+d.tz);
   if(d.sntpUnicast) L.push('sntp unicast'); d.sntp.forEach(s=>L.push('sntp server priority '+s.p+' '+s.ip)); if(d.timesync) L.push('timesync '+d.timesync);
   if(!d.telnet) L.push('no telnet-server'); if(!d.ssh) L.push('no ip ssh'); if(!d.web) L.push('no web-management');
   if(d.gw) L.push('ip default-gateway '+d.gw);
-  for(let n=1;n<=NPORTS;n++){ const p=d.ports[n]; if(!p.name && !p.disabled) continue; L.push('interface '+n); if(p.name) L.push('   name "'+p.name+'"'); if(p.disabled) L.push('   disable'); L.push('   exit'); }
+  (d.routes||[]).forEach(r=>L.push('ip route '+r.net+' '+r.mask+' '+r.gw));
+  if(d.ipRouting) L.push('ip routing');
+  for(const n of plist(d)){ const p=d.ports[n]; if(!p.name && !p.disabled) continue; L.push('interface '+portInfo(d,n).short); if(p.name) L.push('   name "'+p.name+'"'); if(p.disabled) L.push('   disable'); L.push('   exit'); }
   if(!clean) L.push('snmp-server community "public" unrestricted');
   for(const id of Object.keys(d.vlans).map(Number).sort((a,b)=>a-b)){ const V=d.vlans[id];
     L.push('vlan '+id,'   name "'+V.name+'"');
-    if(V.untagged.length) L.push('   untagged '+compress(V.untagged));
-    if(V.tagged.length) L.push('   tagged '+compress(V.tagged));
-    if(id===1){ const not=range(1,NPORTS).filter(n=>!V.untagged.includes(n)&&!V.tagged.includes(n)); if(not.length) L.push('   no untagged '+compress(not)); }
+    if(V.untagged.length) L.push('   untagged '+fmtList(d,V.untagged));
+    if(V.tagged.length) L.push('   tagged '+fmtList(d,V.tagged));
+    if(id===1){ const not=plist(d).filter(n=>!V.untagged.includes(n)&&!V.tagged.includes(n)); if(not.length) L.push('   no untagged '+fmtList(d,not)); }
     L.push(V.ip==='dhcp'?'   ip address dhcp-bootp':V.ip?'   ip address '+V.ip+' '+V.mask:'   no ip address','   exit'); }
   if(d.stp) L.push('spanning-tree');
-  const edge=range(1,NPORTS).filter(n=>d.ports[n].edge), bp=range(1,NPORTS).filter(n=>d.ports[n].bpdu);
-  if(edge.length) L.push('spanning-tree '+compress(edge)+' admin-edge-port'); if(bp.length) L.push('spanning-tree '+compress(bp)+' bpdu-protection');
+  const edge=plist(d).filter(n=>d.ports[n].edge), bp=plist(d).filter(n=>d.ports[n].bpdu);
+  if(edge.length) L.push('spanning-tree '+fmtList(d,edge)+' admin-edge-port'); if(bp.length) L.push('spanning-tree '+fmtList(d,bp)+' bpdu-protection');
   if(d.mgrPass) L.push(clean?'; password manager user-name '+(d.mgrUser||'manager')+' plaintext <lösenord>   (lösenord sparas inte i klartext)':'password manager');
   if(d.operPass && !clean) L.push('password operator');
   return L;
@@ -1111,7 +1277,7 @@ A.mgr=[
   D('configure terminal','Gå till konfigurationsläge',(d,a,o)=>{ d.mode='config'; d.ctx=null; aCfgFlag(d); }),
   D('enable','(redan i manager-läge)',()=>{}),
   D('show running-config','Aktuell konfiguration',(d,a,o)=>{ d.flags.shows.run=true; o.push(...arubaRun(d)); }),
-  D('show config','Sparad konfiguration (startup)',(d,a,o)=>{ if(!d.startup){ o.push('Startup configuration: (tom – fabriksinställning)'); return; } const t=arubaFactory(); Object.assign(t,JSON.parse(d.startup)); const L=arubaRun(t); L[0]='Startup configuration:'; o.push(...L); }),
+  D('show config','Sparad konfiguration (startup)',(d,a,o)=>{ if(!d.startup){ o.push('Startup configuration: (tom – fabriksinställning)'); return; } const t=arubaFactory(d.hw.model); Object.assign(t,JSON.parse(d.startup)); t.hw=d.hw; hwReconcile(t); const L=arubaRun(t); L[0]='Startup configuration:'; o.push(...L); }),
   D('show vlans','VLAN-översikt',(d,a,o)=>{ d.flags.shows.vlan=true; aShowVlans(d,o); }),
   D('show vlans <vlan>','Portar i en VLAN',(d,a,o)=>{ d.flags.shows.vlan=true; aShowVlan(d,+a[0],o); }),
   D('show vlans ports <plist>','VLAN per port',(d,a,o)=>{ d.flags.shows.vlan=true; d.flags.shows.trunk=true; aShowVlanPorts(d,a[0],o,false); }),
@@ -1119,9 +1285,11 @@ A.mgr=[
   D('show interfaces brief','Portstatus',(d,a,o)=>{ d.flags.shows.status=true; aShowIfBrief(d,o); }),
   D('show ip','IP-konfiguration',(d,a,o)=>{ d.flags.shows.ip=true; aShowIp(d,o); }),
   D('show ip ssh','SSH-status',(d,a,o)=>{ d.flags.shows.ssh=true; o.push('','  SSH Enabled     : '+(d.ssh?'Yes':'No ')+'                 Secure Copy Enabled : No','  TCP Port Number : 22                  Timeout (sec)       : 120','  Host Key Type   : RSA                 Host Key/Curve Size : 2048','','  Telnet Server   : '+(d.telnet?'Enabled':'Disabled')+'   (från "show telnet")'); }),
-  D('show system','Systeminformation',(d,a,o)=>{ o.push('',' Status and Counters - General System Information','','  System Name        : '+d.hostname,'  System Contact     :','  System Location    :','','  MAC Age Time (sec) : 300','','  Time Zone          : '+d.tz,'  Daylight Time Rule : '+(d.dst||'None'),'','  Software revision  : WC.16.11.0012        Base MAC Addr      : 9c8cd8-3a1b40','  ROM Version        : WC.16.01.0008        Serial Number      : CN0AKZB0FH','','  Up Time            : 2 hours              Memory   - Total   : 339,684,864','  CPU Util (%)       : 2                               Free    : 211,436,248'); }),
-  D('show version','Version',(d,a,o)=>{ o.push('Image stamp:    /ws/swbuildm/rel_tacoma_qaoff/code/build/lvm(swbuildm_rel_tacoma_qaoff_rel_tacoma)','                Jan 12 2024 10:21:05','                WC.16.11.0012','                1022','Boot Image:     Primary','','Boot ROM Version:    WC.16.01.0008','Active Boot ROM:     Primary'); }),
-  D('show spanning-tree','Spanning tree',(d,a,o)=>{ d.flags.shows.stp=true; o.push('',' Multiple Spanning Trees (MST) Information','','  STP Enabled   : '+(d.stp?'Yes':'No'),'  Force Version : MSTP-operation','','  Admin Edge Ports : '+(compress(range(1,NPORTS).filter(n=>d.ports[n].edge))||'-'),'  BPDU Protected   : '+(compress(range(1,NPORTS).filter(n=>d.ports[n].bpdu))||'-')); }),
+  D('show system','Systeminformation',(d,a,o)=>{ o.push('',' Status and Counters - General System Information','','  System Name        : '+d.hostname,'  System Contact     :','  System Location    :','','  MAC Age Time (sec) : 300','','  Time Zone          : '+d.tz,'  Daylight Time Rule : '+(d.dst||'None'),'','  Software revision  : '+(isChassis(d)?'KB':'WC')+'.16.11.0012        Base MAC Addr      : 9c8cd8-3a1b40','  ROM Version        : WC.16.01.0008        Serial Number      : CN0AKZB0FH','','  Up Time            : 2 hours              Memory   - Total   : 339,684,864','  CPU Util (%)       : 2                               Free    : 211,436,248'); }),
+  D('show modules','Moduler i chassit',(d,a,o)=>aShowModules(d,o)),
+  D('show ip route','Routingtabell',(d,a,o)=>aShowRoute(d,o)),
+  D('show version','Version',(d,a,o)=>{ o.push('Image stamp:    /ws/swbuildm/rel_tacoma_qaoff/code/build/lvm(swbuildm_rel_tacoma_qaoff_rel_tacoma)','                Jan 12 2024 10:21:05','                '+(isChassis(d)?'KB':'WC')+'.16.11.0012','                1022','Boot Image:     Primary','','Boot ROM Version:    WC.16.01.0008','Active Boot ROM:     Primary'); }),
+  D('show spanning-tree','Spanning tree',(d,a,o)=>{ d.flags.shows.stp=true; o.push('',' Multiple Spanning Trees (MST) Information','','  STP Enabled   : '+(d.stp?'Yes':'No'),'  Force Version : MSTP-operation','','  Admin Edge Ports : '+(fmtList(d,plist(d).filter(n=>d.ports[n].edge))||'-'),'  BPDU Protected   : '+(fmtList(d,plist(d).filter(n=>d.ports[n].bpdu))||'-')); }),
   D('show time','Tid',(d,a,o)=>{ o.push(new Date().toString().slice(0,24)); }),
   D('show sntp','SNTP',(d,a,o)=>{ o.push('',' SNTP Configuration','','  Time Sync Mode: '+(d.timesync==='sntp'?'Sntp':'Disabled'),'  SNTP Mode : '+(d.sntpUnicast?'Unicast':'Disabled'),'  Poll Interval (sec) [720] : 720','','  Priority SNTP Server Address    Protocol Version','  -------- ---------------------- ----------------'); d.sntp.forEach(s=>o.push('  '+pad(s.p,9)+pad(s.ip,23)+'4')); }),
   D('write memory','Spara konfigurationen',d=>aSave(d)),
@@ -1130,7 +1298,7 @@ A.mgr=[
   D('erase startup-config','Radera sparad konfiguration',(d,a,o)=>{ d.pending={prompt:'Configuration will be deleted and device rebooted, continue [y/n]? ',fn:(inp,out)=>{ if(!/^y/i.test(inp.trim())) return; d.startup=null; aLoadStartup(d); out.push('','Rebooting the system...','','Press any key to continue'); }}; }),
   D('exit','Logga ut',()=>{}),
 ];
-const aPL=(d,s,o)=>aPorts(s,o);
+const aPL=(d,s,o)=>aPorts(d,s,o);
 A.config=[
   D('hostname <rest>','Switchens namn',(d,a,o,l,r)=>{ const h=unq(r); if(!h||h.length>32){ o.push('Invalid input: '+r); return; } d.hostname=h; }),
   D('vlan <vlan>','Skapa/gå in i VLAN',(d,a)=>{ aEnsure(d,+a[0]); d.mode='vlan'; d.ctx={vlan:+a[0]}; }),
@@ -1142,11 +1310,15 @@ A.config=[
   D('no vlan <vlan> untagged <plist>','',(d,a,o)=>{ const L=aPL(d,a[1],o); if(L && d.vlans[+a[0]]) aNoUntag(d,+a[0],L); }),
   D('no vlan <vlan> tagged <plist>','',(d,a,o)=>{ const L=aPL(d,a[1],o); if(L && d.vlans[+a[0]]) aNoTag(d,+a[0],L); }),
   D('no vlan <vlan> ip address','',(d,a)=>{ const V=d.vlans[+a[0]]; if(V){ V.ip=''; V.mask=''; } }),
-  D('interface <plist>','Gå in på port(ar)',(d,a,o)=>{ const L=aPL(d,a[0],o); if(L){ d.mode='eth'; d.ctx={ports:L,label:compress(L).replace(/,/g,',')}; } }),
+  D('interface <plist>','Gå in på port(ar)',(d,a,o)=>{ const L=aPL(d,a[0],o); if(L){ d.mode='eth'; d.ctx={ports:L,label:fmtList(d,L)}; } }),
   D('interface <plist> name <rest>','Portnamn',(d,a,o,l,r)=>{ const L=aPL(d,a[0],o); if(L) L.forEach(n=>d.ports[n].name=unq(r)); }),
   D('interface <plist> disable','Stäng av port(ar)',(d,a,o)=>{ const L=aPL(d,a[0],o); if(L) L.forEach(n=>d.ports[n].disabled=true); }),
   D('interface <plist> enable','Aktivera port(ar)',(d,a,o)=>{ const L=aPL(d,a[0],o); if(L) L.forEach(n=>d.ports[n].disabled=false); }),
   D('no interface <plist> name','',(d,a,o)=>{ const L=aPL(d,a[0],o); if(L) L.forEach(n=>d.ports[n].name=''); }),
+  D('ip routing','Slå på routing mellan VLAN',d=>{ d.ipRouting=true; }),
+  D('no ip routing','',d=>{ d.ipRouting=false; }),
+  D('ip route <rest>','Statisk route: nät/längd nästa-hopp',(d,a,o,l,r)=>{ const x=parseRoute(r); if(!x){ o.push('Invalid input: '+r); return; } d.routes=(d.routes||[]).filter(y=>!(y.net===x.net&&y.mask===x.mask)); d.routes.push(x); }),
+  D('no ip route <rest>','',(d,a,o,l,r)=>{ const x=parseRoute(r); if(x) d.routes=(d.routes||[]).filter(y=>!(y.net===x.net&&y.mask===x.mask)); }),
   D('ip default-gateway <ip>','Standardgateway',(d,a,o)=>{ if(!ipOk(a[0])){ o.push('Invalid input: '+a[0]); return; } d.gw=a[0]; }),
   D('no ip default-gateway','',d=>{ d.gw=''; }),
   D('password manager','Sätt manager-lösenord (frågar)',d=>aPassPrompt(d,'manager')),
@@ -1226,6 +1398,12 @@ function arubaExec(d,line,o){
 function arubaDefsFor(d){ return d.mode==='mgr' ? A.mgr : A[d.mode].concat(A.mgr.filter(x=>x.p.startsWith('show')||x.p.startsWith('write')||x.p.startsWith('ping'))); }
 
 /* ---------- gemensamt API ---------- */
+const DEVICES = {
+  cisco:     {vendor:'cisco', label:'Cisco 9200',  model:'Catalyst 9200L-24T-4G', os:'Cisco IOS-XE', factory:()=>ciscoFactory('c9200'), core:false},
+  aruba:     {vendor:'aruba', label:'Aruba 2930F', model:'Aruba 2930F-24G-4SFP+', os:'Aruba AOS-S', factory:()=>arubaFactory('a2930'), core:false},
+  ciscoCore: {vendor:'cisco', label:'Cisco 9407R', model:'Catalyst 9407R (modulär)', os:'Cisco IOS-XE', factory:()=>ciscoFactory('c9407r'), core:true},
+  arubaCore: {vendor:'aruba', label:'Aruba 5406R', model:'Aruba 5406R zl2 (modulär)', os:'Aruba AOS-S', factory:()=>arubaFactory('a5406r'), core:true},
+};
 const VENDORS = {
   cisco:{name:'Cisco IOS-XE',model:'Catalyst 9200L-24T-4G',factory:ciscoFactory,prompt:ciscoPrompt,defs:ciscoDefsFor,run:ciscoRun},
   aruba:{name:'Aruba AOS-S',model:'Aruba 2930F-24G-4SFP+',factory:arubaFactory,prompt:aPrompt,defs:arubaDefsFor,run:arubaRun},
@@ -1318,7 +1496,11 @@ function genAruba(g){
 const LV = {
   cisco:{host:'SW-KONTOR-01',ip:'192.168.99.10',up:'Gi1/1/1',upl:'gi1/1/1',show:'show vlan brief'},
   aruba:{host:'SW-KONTOR-02',ip:'192.168.99.11',up:'port 25',upl:'25',show:'show vlans'},
+  ciscoCore:{host:'CORE-01',slot10g:'slot 2',card10g:'C9400-LC-24XS (24x 10G SFP+)',dl:'Te2/0/1–4'},
+  arubaCore:{host:'CORE-02',slot10g:'slot B',card10g:'8p 10GbE SFP+ v3 zl2',dl:'B1–B4'},
 };
+const DL=[201,202,203,204];
+const slots = d => (d.hw && d.hw.slots) || {};
 const fill = (s,v) => String(s).replace(/\{(\w+)\}/g,(m,k)=>LV[v][k]!==undefined?LV[v][k]:m);
 const portsIn = (e,ns,v,acc) => ns.every(n=>{ const p=e.ports[n]; return p.untagged===v && !p.trunk && (e.vendor!=='cisco'||!acc||p.access); });
 const vname = (e,id,nm) => e.vlans[id]!==undefined && eqI(e.vlans[id],nm);
@@ -1326,7 +1508,7 @@ const has = (arr,list) => list.every(x=>arr.includes(x));
 const R20 = range(1,20);
 
 const LABS = [
-{ id:'grund', title:'Grundkonfiguration', icon:'1',
+{ id:'grund', title:'Grundkonfiguration', icon:'1', devices:['cisco','aruba'],
   intro:'Du står med en fabriksny switch kopplad via konsolkabel. Ge den ett namn, säkra administrationen och spara. Det här är de första kommandona i varje installation.',
   tasks:[
    {t:'Gå in i konfigurationsläge', d:{cisco:'Cisco har tre nivåer: användarläge (>), privilegierat läge (#) och konfigurationsläge ((config)#). Titta på hur prompten ändras.',aruba:'Aruba 2930F hamnar direkt i manager-läge (#) när inget lösenord är satt. Ett kommando tar dig till (config)#.'},
@@ -1346,7 +1528,7 @@ const LABS = [
    {t:'Kontrollera konfigurationen och spara den', d:'Allt du skriver hamnar i running-config (RAM) och försvinner vid omstart. Spara till startup-config.',
     c:e=>e.saved && e.hostnameSet, s:{cisco:['end','show running-config','copy running-config startup-config'],aruba:['show running-config','write memory']}},
   ]},
-{ id:'vlan', title:'Skapa VLAN', icon:'2',
+{ id:'vlan', title:'Skapa VLAN', icon:'2', devices:['cisco','aruba'],
   intro:'Ett VLAN delar upp switchen i flera logiska nät. Skapa nätet för kontoret: personal, gäster, skrivare, kameror, management och ett parkerings-VLAN för oanvända portar.',
   tasks:[
    {t:'VLAN 10 med namnet PERSONAL', c:e=>vname(e,10,'PERSONAL'), s:{cisco:['configure terminal','vlan 10','name PERSONAL','exit'],aruba:['configure','vlan 10 name "PERSONAL"']}, d:{cisco:'På Cisco går du in i VLAN-läget och sätter namnet där.',aruba:'På Aruba kan allt göras på en rad.'}},
@@ -1356,7 +1538,7 @@ const LABS = [
    {t:'VLAN 999 med namnet PARKERING', d:'Oanvända portar läggs i ett VLAN som inte går någonstans. Då hamnar ingen i ett riktigt nät av misstag.', c:e=>vname(e,999,'PARKERING'), s:{cisco:['vlan 999','name PARKERING','exit'],aruba:['vlan 999 name "PARKERING"']}},
    {t:'Verifiera att alla VLAN finns', d:'Vana att alltid verifiera efter en ändring.', c:(e,d)=>!!d.flags.shows.vlan, s:{cisco:['do show vlan brief'],aruba:['show vlans']}},
   ]},
-{ id:'access', title:'Accessportar', icon:'3',
+{ id:'access', title:'Accessportar', icon:'3', devices:['cisco','aruba'],
   intro:'Nu kopplar du in datorerna. En accessport tillhör en enda VLAN och skickar trafiken otaggad, så datorn märker inget av VLAN:et. Port 1–8 är personal, 9–16 gäster och 17–20 skrivare.',
   tasks:[
    {t:'Port 1–8 till VLAN 10 (PERSONAL)', d:{cisco:'Använd interface range för att ändra flera portar samtidigt. Sätt alltid switchport mode access – annars kan porten förhandla fram en trunk (DTP).',aruba:'På AOS-S anger du vilka portar som är otaggade i VLAN:et. En port kan bara vara otaggad i ett VLAN, så den flyttas automatiskt från VLAN 1.'},
@@ -1366,7 +1548,7 @@ const LABS = [
    {t:'Ge port 17 beskrivningen SKRIVARE-PLAN1', d:'Beskrivningar gör felsökning mycket enklare – de syns i statuslistorna.', c:e=>!!e.ports[17].desc, s:{cisco:['interface gi1/0/17','description SKRIVARE-PLAN1','exit'],aruba:['interface 17 name "SKRIVARE-PLAN1"']}},
    {t:'Verifiera portarna', c:(e,d)=>!!(d.flags.shows.status||d.flags.shows.vlan), s:{cisco:['do show interfaces status','do show vlan brief'],aruba:['show vlans 10','show interfaces brief']}},
   ]},
-{ id:'trunk', title:'Trunk / upplänk', icon:'4',
+{ id:'trunk', title:'Trunk / upplänk', icon:'4', devices:['cisco','aruba'],
   intro:'Upplänken {up} går till core-switchen och ska bära flera VLAN samtidigt. Trafiken taggas med 802.1Q så att mottagaren vet vilket VLAN varje ram tillhör. Cisco kallar det trunk, Aruba kallar det taggade portar.',
   tasks:[
    {t:'Låt {up} bära VLAN 10, 20, 30 och 99 taggat', d:{cisco:'Ange exakt vilka VLAN som får gå – släpp inte igenom alla (standard är 1-4094).',aruba:'På AOS-S taggar du porten i varje VLAN den ska bära.'},
@@ -1378,7 +1560,7 @@ const LABS = [
    {t:'Beskriv upplänken som UPLINK-CORE', c:e=>/uplink/i.test(e.ports[UPLINK].desc||''), s:{cisco:['description UPLINK-CORE','exit'],aruba:['interface 25 name "UPLINK-CORE"']}},
    {t:'Verifiera trunken', c:(e,d)=>!!d.flags.shows.trunk, s:{cisco:['do show interfaces trunk'],aruba:['show vlans ports 25 detail']}},
   ]},
-{ id:'mgmt', title:'Management och SSH', icon:'5',
+{ id:'mgmt', title:'Management och SSH', icon:'5', devices:['cisco','aruba'],
   intro:'Switchen behöver en IP-adress i management-VLAN:et så att du kan nå den över nätet, och åtkomsten ska bara ske via krypterad SSH – aldrig Telnet.',
   tasks:[
    {t:'Ge switchen IP-adressen {ip}/24 i VLAN 99', d:{cisco:'På Cisco hamnar IP-adressen på ett virtuellt interface (SVI): interface vlan 99.',aruba:'På AOS-S sätts IP-adressen direkt på VLAN:et.'},
@@ -1395,7 +1577,7 @@ const LABS = [
     c:(e,d)=>!!d.flags.pingOk, s:{cisco:['end','ping 192.168.99.1'],aruba:['ping 192.168.99.1']}},
    {t:'Spara', c:e=>e.saved, s:{cisco:['write memory'],aruba:['write memory']}},
   ]},
-{ id:'harda', title:'Förfina och härda', icon:'6',
+{ id:'harda', title:'Förfina och härda', icon:'6', devices:['cisco','aruba'],
   intro:'Switchen fungerar – nu gör du den robust och säker. Det här är typiska förbättringar du gör i en befintlig konfiguration: oanvända portar, spanning tree-skydd, nytt VLAN utan avbrott och tidssynk.',
   tasks:[
    {t:'Lägg oanvända portar 21–24 i VLAN 999', c:e=>portsIn(e,range(21,24),999,true), s:{cisco:['configure terminal','interface range gi1/0/21-24','switchport mode access','switchport access vlan 999','description OANVAND'],aruba:['configure','vlan 999 untagged 21-24']}},
@@ -1415,7 +1597,7 @@ const LABS = [
    {t:'Logga ut inaktiva sessioner efter 10 minuter', c:e=>e.idle, s:{cisco:['line vty 0 15','exec-timeout 10 0','exit'],aruba:['console idle-timeout 600']}},
    {t:'Spara', c:e=>e.saved, s:{cisco:['end','write memory'],aruba:['write memory']}},
   ]},
-{ id:'fel', title:'Felsökning', icon:'7', broken:true,
+{ id:'fel', title:'Felsökning', icon:'7', devices:['cisco','aruba'], broken:true,
   intro:'En kollega har ”förbättrat” switchen och nu klagar användarna. Ladda in den trasiga konfigurationen, ta reda på vad som är fel med show-kommandon och rätta det. Facit visar inte svaren direkt – försök själv först!',
   tasks:[
    {t:'Datorn på port 3 får en IP-adress i fel nät', d:'Den ska vara i PERSONAL. Vilket VLAN sitter porten i?',
@@ -1428,7 +1610,7 @@ const LABS = [
     c:(e,d)=>!!d.flags.broken && e.gw==='192.168.99.1', s:{cisco:['do show running-config | include gateway','ip default-gateway 192.168.99.1'],aruba:['show ip','ip default-gateway 192.168.99.1']}},
    {t:'Spara den rättade konfigurationen', c:(e,d)=>!!d.flags.broken && e.saved && e.ports[3].untagged===10 && !e.ports[9].disabled && e.ports[UPLINK].tagged.includes(30) && e.gw==='192.168.99.1', s:{cisco:['end','write memory'],aruba:['write memory']}},
   ]},
-{ id:'interop', title:'Cisco ↔ Aruba-trunk', icon:'8', both:true,
+{ id:'interop', title:'Cisco ↔ Aruba-trunk', icon:'8', devices:['cisco','aruba'], both:true,
   intro:'Cisco-switchen (Gi1/1/1) och Aruba-switchen (port 25) ska kopplas ihop med en trunk. Båda sidor måste vara överens om vilka VLAN som är taggade och vilket som är otaggat – annars hamnar trafik i fel VLAN eller försvinner. Växla mellan switcharna med knapparna ovanför terminalen.',
   tasks:[
    {t:'Cisco: Gi1/1/1 taggar VLAN 10, 20, 30 och 99', c:(e,d,all)=>has(all.cisco.ports[UPLINK].tagged,[10,20,30,99]), s:{cisco:['interface gi1/1/1','switchport mode trunk','switchport trunk allowed vlan 10,20,30,99']}},
@@ -1440,6 +1622,49 @@ const LABS = [
     c:(e,d,all)=>{ const ids=all.cisco.ports[UPLINK].tagged; return ids.length>0 && ids.every(id=>all.aruba.vlans[id]!==undefined && eqI(all.cisco.vlans[id],all.aruba.vlans[id])); }, s:{cisco:['show vlan brief'],aruba:['show vlans']}},
    {t:'Management: Cisco 192.168.99.10 och Aruba 192.168.99.11 i VLAN 99', c:(e,d,all)=>all.cisco.mgmt.some(m=>m.vlan===99&&m.ip==='192.168.99.10'&&m.adminUp) && all.aruba.mgmt.some(m=>m.vlan===99&&m.ip==='192.168.99.11'), s:{cisco:['interface vlan 99','ip address 192.168.99.10 255.255.255.0','no shutdown'],aruba:['vlan 99 ip address 192.168.99.11/24']}},
   ]},
+{ id:'chassi', title:'Core: chassi och moduler', icon:'9', devices:['ciscoCore','arubaCore'],
+  intro:'En core-switch är modulär: ett chassi med platser (slots) där man skjuter in kort med portar. Under terminalen ser du chassit – välj en modul i listan vid en slot för att sätta i eller ta ur den. Portnamnen bygger på sloten: på Cisco betyder Te2/0/1 slot 2, port 1, och på Aruba betyder B1 slot B, port 1.',
+  tasks:[
+   {t:'Ge switchen namnet {host}', c:(e,d)=>eqI(e.hostname,fill('{host}',d.vendor==='cisco'?'ciscoCore':'arubaCore')), s:{ciscoCore:['enable','configure terminal','hostname CORE-01'],arubaCore:['configure','hostname "CORE-02"']}},
+   {t:'Sätt i ett 10G-kort i {slot10g}', d:'Välj {card10g} i rullistan vid {slot10g} i chassit under terminalen. Titta på loggmeddelandena som dyker upp i terminalen.',
+    c:(e,d)=>slots(d)[2]===(d.vendor==='cisco'?'C9400-LC-24XS':'zl2-8p-sfpp'), s:{ciscoCore:['do show module'],arubaCore:['show modules']}},
+   {v:'ciscoCore', t:'Sätt i en andra supervisor i slot 4', d:'Med två supervisorer kör switchen SSO (Stateful Switchover): går den aktiva sönder tar standby över utan att trafiken stannar. Supervisorer får bara sitta i slot 3 och 4 på en 9407R.',
+    c:(e,d)=>slots(d)[3]==='C9400-SUP-1' && slots(d)[4]==='C9400-SUP-1', s:{ciscoCore:['do show module']}},
+   {v:'arubaCore', t:'Sätt i en 24-portars SFP-modul i slot C', d:'Fiberportar används för accessswitchar i andra byggnader eller långt bort. Välj 24p 1GbE SFP v3 zl2 vid slot C.',
+    c:(e,d)=>slots(d)[3]==='zl2-24p-sfp', s:{arubaCore:['show modules']}},
+   {t:'Verifiera modulerna', d:{ciscoCore:'show module visar alla kort, deras status och vilken supervisor som är aktiv.',arubaCore:'show modules visar alla moduler och deras status.'},
+    c:(e,d)=>!!d.flags.shows.module, s:{ciscoCore:['do show module'],arubaCore:['show modules']}},
+   {t:'Titta på portarna på det nya kortet', d:'Port 1–4 på 10G-kortet har redan länk – där sitter accessswitcharna.',
+    c:(e,d)=>!!d.flags.shows.status, s:{ciscoCore:['do show interfaces status | include Te2'],arubaCore:['show interfaces brief']}},
+  ]},
+{ id:'nedlank', title:'Core: VLAN och nedlänkar', icon:'10', devices:['ciscoCore','arubaCore'],
+  intro:'Core-switchen samlar ihop alla accessswitchar. Varje accessswitch ansluts till en 10G-port med en trunk – en nedlänk – som bär alla VLAN. Port {dl} går till fyra accessswitchar. Kräver 10G-kortet från förra labben.',
+  tasks:[
+   {t:'Skapa VLAN 10 PERSONAL, 20 GAST, 30 SKRIVARE och 99 MGMT', d:'Samma VLAN-nummer och namn som på accessswitcharna – annars kommer trafiken inte fram.',
+    c:e=>vname(e,10,'PERSONAL')&&vname(e,20,'GAST')&&vname(e,30,'SKRIVARE')&&vname(e,99,'MGMT'),
+    s:{ciscoCore:['configure terminal   (om du inte redan är i konfigurationsläge)','vlan 10','name PERSONAL','vlan 20','name GAST','vlan 30','name SKRIVARE','vlan 99','name MGMT','exit'],arubaCore:['configure','vlan 10 name "PERSONAL"','vlan 20 name "GAST"','vlan 30 name "SKRIVARE"','vlan 99 name "MGMT"']}},
+   {t:'Gör {dl} till trunkar för VLAN 10, 20, 30 och 99', d:{ciscoCore:'Ändra alla fyra portarna samtidigt med interface range.',arubaCore:'Ange portintervall med slotbokstaven: B1-B4.'},
+    c:e=>DL.every(n=>e.ports[n] && has(e.ports[n].tagged,[10,20,30,99])),
+    s:{ciscoCore:['interface range te2/0/1-4','switchport mode trunk','switchport trunk allowed vlan 10,20,30,99','switchport nonegotiate'],arubaCore:['vlan 10 tagged B1-B4','vlan 20 tagged B1-B4','vlan 30 tagged B1-B4','vlan 99 tagged B1-B4']}},
+   {t:'Ingen otaggad VLAN 1 på nedlänkarna', c:e=>DL.every(n=>e.ports[n] && e.ports[n].untagged==null && e.ports[n].tagged.length>0),
+    s:{ciscoCore:['switchport trunk allowed vlan 10,20,30,99'],arubaCore:['vlan 1','no untagged B1-B4','exit']}},
+   {t:'Beskriv nedlänkarna som TILL-ACCESS', c:e=>DL.every(n=>e.ports[n] && /access/i.test(e.ports[n].desc||'')),
+    s:{ciscoCore:['description TILL-ACCESS','exit'],arubaCore:['interface B1-B4 name "TILL-ACCESS"']}},
+   {t:'Verifiera trunkarna', c:(e,d)=>!!d.flags.shows.trunk, s:{ciscoCore:['do show interfaces trunk'],arubaCore:['show vlans ports B1-B4 detail']}},
+  ]},
+{ id:'routing', title:'Core: routing mellan VLAN', icon:'11', devices:['ciscoCore','arubaCore'],
+  intro:'Datorer i olika VLAN kan inte nå varandra utan en router. Core-switchen är en lager 3-switch: ge varje VLAN en IP-adress – den blir standardgateway för datorerna i det VLAN:et – och slå på routing. Accessswitcharna i labb 1–8 pekar på 192.168.99.1, och den adressen sätter du här.',
+  tasks:[
+   {t:'Gateway-adress .1 i VLAN 10, 20, 30 och 99', d:{ciscoCore:'En SVI (interface vlan) per VLAN, t.ex. 192.168.10.1/24 i VLAN 10.',arubaCore:'Sätt IP-adressen direkt på varje VLAN, t.ex. 192.168.10.1/24 i VLAN 10.'},
+    c:e=>[10,20,30,99].every(v=>e.mgmt.some(m=>m.vlan===v && m.ip==='192.168.'+v+'.1' && m.mask==='255.255.255.0' && m.adminUp)),
+    s:{ciscoCore:['interface vlan 10','ip address 192.168.10.1 255.255.255.0','no shutdown','interface vlan 20','ip address 192.168.20.1 255.255.255.0','no shutdown','interface vlan 30','ip address 192.168.30.1 255.255.255.0','no shutdown','interface vlan 99','ip address 192.168.99.1 255.255.255.0','no shutdown','exit'],
+       arubaCore:['vlan 10 ip address 192.168.10.1/24','vlan 20 ip address 192.168.20.1/24','vlan 30 ip address 192.168.30.1/24','vlan 99 ip address 192.168.99.1/24']}},
+   {t:'Slå på routing', d:'Utan ip routing fungerar switchen bara som lager 2 – VLAN-interfacen är då bara till för att administrera den.', c:e=>e.ipRouting, s:{ciscoCore:['ip routing'],arubaCore:['ip routing']}},
+   {t:'Kontrollera routingtabellen', d:'Alla fyra näten ska stå som anslutna (C / connected). Saknas ett nät? Då är VLAN:et inte uppe – går det ut på någon nedlänk?',
+    c:(e,d)=>!!d.flags.shows.route && routeTable(d).filter(r=>r.type==='C').length>=4, s:{ciscoCore:['do show ip route'],arubaCore:['show ip route']}},
+   {t:'Pinga en dator i gästnätet: 192.168.20.50', c:(e,d)=>!!(d.flags.pinged||{})['192.168.20.50'], s:{ciscoCore:['do ping 192.168.20.50'],arubaCore:['ping 192.168.20.50']}},
+   {t:'Spara', c:e=>e.saved, s:{ciscoCore:['end','write memory'],arubaCore:['write memory']}},
+  ]},
 ];
 const BROKEN = {
   cisco:'configure terminal\ninterface gi1/0/3\n switchport access vlan 20\n exit\ninterface gi1/0/9\n shutdown\n exit\ninterface gi1/1/1\n switchport trunk allowed vlan 10,20,40,99\n exit\nip default-gateway 192.168.99.254\nend\nwrite memory',
@@ -1447,6 +1672,7 @@ const BROKEN = {
 };
 function labConfigFor(v){ const g=JSON.parse(JSON.stringify(GEN_DEFAULT)); g.host=LV[v].host; g.ip=LV[v].ip; return v==='cisco'?genCisco(g):genAruba(g); }
 function visibleTasks(L,v){ return L.tasks.filter(t=>!t.v || t.v===v || L.both); }
+function labDevFor(L,v){ if(L.devices.includes(v)) return v; const vend=(DEVICES[v]||{}).vendor; return L.devices.find(x=>DEVICES[x].vendor===vend) || L.devices[0]; }
 function taskDone(t,dev,all){ try { return !!t.c(eff(dev),dev,all); } catch(err){ return false; } }
 
 /* ===================== Gränssnitt ===================== */
@@ -1459,23 +1685,28 @@ const VCOL={1:'#8a96a5',10:'#3fb950',20:'#e3a33b',30:'#a371f7',40:'#f778ba',50:'
 const PAL=['#56d4dd','#d2a8ff','#ffa657','#7ee787','#79c0ff','#ff7b72','#e3b341','#f2cc60'];
 const vcol = id => VCOL[id] || PAL[id % PAL.length];
 
-let devs={cisco:ciscoFactory(),aruba:arubaFactory()};
-let ui={vendor:'cisco',gen:JSON.parse(JSON.stringify(GEN_DEFAULT)),send:{cisco:'',aruba:''},hist:{cisco:[],aruba:[]},done:{}};
-const bufs={cisco:[],aruba:[]};
+let devs={}; for(const k in DEVICES) devs[k]=DEVICES[k].factory();
+const DEVKEYS=Object.keys(DEVICES);
+const vendOf = k => DEVICES[k].vendor;
+const vLabel = k => DEVICES[k].label;
+let ui={vendor:'cisco',gen:JSON.parse(JSON.stringify(GEN_DEFAULT)),send:{},hist:{},done:{}};
+const bufs={}; for(const k in DEVICES){ bufs[k]=[]; ui.send[k]=''; ui.hist[k]=[]; }
 let histPos=-1, busy=false, sending=false, stopSend=false, view='start', labIdx=0;
 const cur = () => devs[ui.vendor];
 
 function welcome(v){
-  bufs[v]=[]; const m=VENDORS[v];
-  sys(v,'Simulerad '+m.model+' ('+m.name+'). Konsolkabeln är ansluten.');
+  bufs[v]=[]; const m=DEVICES[v];
+  sys(v,'Simulerad '+m.model+' ('+m.os+'). Konsolkabeln är ansluten.');
   sys(v,'Skriv kommandon och tryck Enter. ? visar vad du kan skriva, Tab fyller i. Förkortningar fungerar (conf t, sh run).');
-  if(v==='cisco') sys(v,'Port 1–24 heter Gi1/0/1–24 och upplänkarna 25–28 heter Gi1/1/1–4.'); else sys(v,'Portarna heter 1–28. Port 25–28 är SFP+-upplänkar.');
+  if(v==='cisco') sys(v,'Port 1–24 heter Gi1/0/1–24 och upplänkarna 25–28 heter Gi1/1/1–4.'); else if(v==='aruba') sys(v,'Portarna heter 1–28. Port 25–28 är SFP+-upplänkar.');
+  else if(v==='ciscoCore') sys(v,'Modulärt chassi: portnamnen är slot/0/port, t.ex. Gi1/0/5 eller Te2/0/1. Sätt i och ta ur moduler i chassit under terminalen.');
+  else sys(v,'Modulärt chassi: portnamnen är slotbokstav + port, t.ex. A5 eller B1. Sätt i och ta ur moduler i chassit under terminalen.');
 }
 function sys(v,t){ bufs[v].push('<div class="ln sys">'+esc(t)+'</div>'); }
 function load(){
   try{ const s=JSON.parse(localStorage.getItem(KEY)||'null'); if(!s) return false;
-    if(s.devs){ for(const v of ['cisco','aruba']) if(s.devs[v]){ const f=VENDORS[v].factory(); devs[v]=Object.assign(f,s.devs[v]); devs[v].pending=null; if(!devs[v].flags) devs[v].flags={shows:{}}; if(!devs[v].flags.shows) devs[v].flags.shows={}; } }
-    if(s.ui) ui=Object.assign(ui,s.ui); if(!ui.gen||!ui.gen.vlans) ui.gen=JSON.parse(JSON.stringify(GEN_DEFAULT));
+    if(s.devs){ for(const v of DEVKEYS) if(s.devs[v]){ const f=DEVICES[v].factory(); devs[v]=Object.assign(f,s.devs[v]); devs[v].pending=null; if(!devs[v].flags) devs[v].flags={shows:{}}; if(!devs[v].flags.shows) devs[v].flags.shows={}; } }
+    if(s.ui){ const sv=s.ui; ui=Object.assign(ui,sv); for(const k of DEVKEYS){ if(ui.send[k]==null) ui.send[k]=''; if(!ui.hist[k]) ui.hist[k]=[]; } if(!DEVICES[ui.vendor]) ui.vendor='cisco'; } if(!ui.gen||!ui.gen.vlans) ui.gen=JSON.parse(JSON.stringify(GEN_DEFAULT));
     return true; }catch(e){ return false; }
 }
 let saveT=null;
@@ -1486,8 +1717,8 @@ function save(){ if(!saveT) saveT=setTimeout(saveNow,300); }
 function termOut(){ return $('#termOut'); }
 function renderTerm(){
   termOut().innerHTML=bufs[ui.vendor].join(''); updatePrompt(); scrollTerm();
-  $$('#vendorSeg button').forEach(b=>b.classList.toggle('on',b.dataset.v===ui.vendor));
-  $('#termModel').textContent=VENDORS[ui.vendor].model;
+  $$('#vendorSeg button').forEach(b=>{ b.classList.toggle('on',b.dataset.v===ui.vendor); b.hidden = view==='lab' && !LABS[labIdx].devices.includes(b.dataset.v); });
+  $('#termModel').textContent=DEVICES[ui.vendor].model;
 }
 function updatePrompt(){ const d=cur(); $('#termPrompt').textContent=promptOf(d); const inp=$('#termIn'); inp.type=d.pending&&d.pending.secret?'password':'text'; }
 function scrollTerm(){ const t=$('#term'); t.scrollTop=t.scrollHeight; }
@@ -1533,31 +1764,46 @@ function tabNow(){
 }
 function insertAtCursor(s){ const inp=$('#termIn'); const a=inp.selectionStart||inp.value.length; inp.value=inp.value.slice(0,a)+s+inp.value.slice(a); inp.selectionStart=inp.selectionEnd=a+s.length; }
 function histMove(dir){ const h=ui.hist[ui.vendor]; if(!h.length) return; if(histPos===-1) histPos=h.length; histPos=Math.max(0,Math.min(h.length,histPos+dir)); $('#termIn').value=histPos>=h.length?'':h[histPos]; }
-function ctrlZ(){ const d=cur(); if(d.vendor!=='cisco' || ['user','priv'].includes(d.mode)) return; echo('cisco',promptOf(d),'^Z'); d.pending=null; d.mode='priv'; d.ctx=null; addLines('cisco',[ts()+': %SYS-5-CONFIG_I: Configured from console by console']); afterCmd(); }
+function ctrlZ(){ const d=cur(); if(d.vendor!=='cisco' || ['user','priv'].includes(d.mode)) return; echo(ui.vendor,promptOf(d),'^Z'); d.pending=null; d.mode='priv'; d.ctx=null; addLines(ui.vendor,[ts()+': %SYS-5-CONFIG_I: Configured from console by console']); afterCmd(); }
 async function feedLines(lines,onProgress){
   sending=true; stopSend=false; let i=0;
   for(const l of lines){ if(stopSend) break; await submit(l.replace(/\t/g,'   '),true); i++; if(onProgress) onProgress(i,lines.length); await sleep(18); }
   sending=false; return i;
 }
 function setVendor(v){ if(ui.vendor===v) return; ui.vendor=v; histPos=-1; $('#termIn').value=''; renderTerm(); renderPorts(); if(view==='lab') renderLab(); if(view==='skicka') renderSend(); if(view==='sandlada') renderSandbox(); save(); }
-function resetDevice(v){ devs[v]=VENDORS[v].factory(); welcome(v); if(v===ui.vendor) renderTerm(); afterCmd(); }
+function resetDevice(v){ devs[v]=DEVICES[v].factory(); welcome(v); if(v===ui.vendor) renderTerm(); afterCmd(); }
 
 /* ---------- port-panel ---------- */
 function renderPorts(){
-  const d=cur(), e=eff(d); const cell=n=>{ const p=e.ports[n]; let cls='pt', st='', tip=(d.vendor==='cisco'?cShort(n):'Port '+n)+(p.desc?' – '+p.desc:'');
+  const d=cur(), e=eff(d); const chassis=isChassis(d);
+  const cell=n=>{ const p=e.ports[n], info=portInfo(d,n); let cls='pt'+(chassis?' sm':''), st='', tip=(d.vendor==='cisco'?info.short:'Port '+info.short)+(p.desc?' – '+p.desc:'');
     if(p.trunk){ cls+=' trunk'; st='--c:'+(p.untagged!=null?vcol(p.untagged):'#9aa6b4'); tip+='\nTrunk/taggad: '+compress(p.tagged)+(p.untagged!=null?'\nOtaggad: '+p.untagged:'\nIngen otaggad VLAN'); }
     else if(p.untagged==null){ cls+=' none'; tip+='\nIngen VLAN'; }
     else { st='--c:'+vcol(p.untagged); tip+='\nVLAN '+p.untagged+(e.vlans[p.untagged]?' ('+e.vlans[p.untagged]+')':''); }
     if(p.disabled){ cls+=' off'; tip+='\nAvstängd'; }
     if(p.edge) tip+='\nÄndport (PortFast/admin-edge)'; if(p.bpdu) tip+='\nBPDU-skydd';
-    const up=CONNECTED.includes(n)&&!p.disabled;
-    return '<div class="'+cls+'" style="'+st+'" title="'+esc(tip)+'">'+n+'<i class="led'+(up?' on':'')+'"></i></div>'; };
-  const order=[]; for(let i=1;i<=24;i+=2){ order.push(i,i+1); }
-  const sfp=[25,26,27,28];
-  const used=new Set(); for(let n=1;n<=NPORTS;n++){ const p=e.ports[n]; if(p.untagged!=null) used.add(p.untagged); p.tagged.forEach(v=>used.add(v)); }
+    const up=info.conn&&!p.disabled;
+    return '<div class="'+cls+'" style="'+st+'" title="'+esc(tip)+'">'+info.p+'<i class="led'+(up?' on':'')+'"></i></div>'; };
+  const pairs = ns => { const o=[]; for(let i=0;i<ns.length;i+=2){ o.push(ns[i]); if(ns[i+1]!=null) o.push(ns[i+1]); } return o; };
   const ids=Object.keys(e.vlans).map(Number).sort((a,b)=>a-b);
-  $('#ports').innerHTML='<div class="sw"><div class="sw-name"><b>'+esc(e.hostname)+'</b>'+(d.vendor==='cisco'?'Catalyst 9200L':'Aruba 2930F')+'</div><div class="pgrid">'+order.map(cell).join('')+'</div><div class="pgrid sfp">'+sfp.map(cell).join('')+'</div></div>'+
-    '<div class="legend">'+ids.map(id=>'<span><i style="--c:'+vcol(id)+'"></i>'+id+' '+esc(e.vlans[id])+'</span>').join('')+'<span><i class="t"></i>Trunk / taggad</span><span><i class="o"></i>Avstängd</span><span>● länk</span></div>';
+  const legend='<div class="legend">'+ids.map(id=>'<span><i style="--c:'+vcol(id)+'"></i>'+id+' '+esc(e.vlans[id])+'</span>').join('')+'<span><i class="t"></i>Trunk / taggad</span><span><i class="o"></i>Avstängd</span><span>● länk</span></div>';
+  if(!chassis){
+    const L=plist(d); const main=L.filter(n=>n<=24), sfp=L.filter(n=>n>24);
+    $('#ports').innerHTML='<div class="sw"><div class="sw-name"><b>'+esc(e.hostname)+'</b>'+(d.vendor==='cisco'?'Catalyst 9200L':'Aruba 2930F')+'</div><div class="pgrid">'+pairs(main).map(cell).join('')+'</div><div class="pgrid sfp">'+pairs(sfp).map(cell).join('')+'</div></div>'+legend;
+    return; }
+  const hw=HW[d.hw.model], sl=d.hw.slots||{}, t=portTable(d);
+  const rows=hw.slots.map(s=>{ const mid=sl[s]; const lbl=d.vendor==='cisco'?'Slot '+s:'Slot '+SLOTL(s);
+    const okMods=Object.keys(MODS).filter(k=>MODS[k].v===d.vendor && (!hw.supSlots || !!MODS[k].sup===hw.supSlots.includes(s)));
+    const sel='<select class="modsel" data-slot="'+s+'"><option value="">— Tom slot —</option>'+okMods.map(k=>'<option value="'+k+'"'+(k===mid?' selected':'')+'>'+esc(d.vendor==='cisco'?k+' · '+MODS[k].desc:MODS[k].desc)+'</option>').join('')+'</select>';
+    const ns=t.list.filter(n=>t.info[n].slot===s);
+    return '<div class="slot'+(mid?'':' empty')+(mid&&MODS[mid].sup?' sup':'')+'"><div class="slot-h"><b>'+lbl+'</b>'+sel+'</div>'+(mid?'<div class="pgrid">'+pairs(ns).map(cell).join('')+'</div>':'<div class="slot-empty">Tom – välj en modul i listan för att sätta i den</div>')+'</div>'; }).join('');
+  $('#ports').innerHTML='<div class="chassis"><div class="chassis-h"><b>'+esc(e.hostname)+'</b> · '+esc(hw.model)+(d.vendor==='aruba'?' · Management Module J9827A':'')+'</div>'+rows+'</div>'+legend;
+}
+function onModuleChange(sel){
+  const d=cur(); const r=hwSetModule(d,+sel.dataset.slot,sel.value||null);
+  if(!r.ok){ toast(r.lines[0]||'Går inte'); renderPorts(); return; }
+  if(r.lines.length) addLines(ui.vendor,r.lines,'');
+  afterCmd();
 }
 
 /* ---------- navigering ---------- */
@@ -1565,14 +1811,15 @@ const VIEWS=['start','sandlada','skicka','generator','jamfor','guide'];
 function route(){
   let h=(location.hash||'#start').slice(1); let m=h.match(/^labb-(\d)$/);
   $$('.view').forEach(v=>v.classList.remove('show'));
-  if(m && LABS[+m[1]-1]){ view='lab'; labIdx=+m[1]-1; $('#v-lab').classList.add('show'); renderLab(); placeTerm('#labTermSlot'); }
+  let m2=h.match(/^labb-(\d+)$/); if(m2) m=m2;
+  if(m && LABS[+m[1]-1]){ view='lab'; labIdx=+m[1]-1; const want=labDevFor(LABS[labIdx],ui.vendor); if(want!==ui.vendor){ ui.vendor=want; histPos=-1; } $('#v-lab').classList.add('show'); renderLab(); placeTerm('#labTermSlot'); }
   else { if(!VIEWS.includes(h)) h='start'; view=h; $('#v-'+h).classList.add('show');
     if(h==='start') renderStart(); if(h==='sandlada'){ renderSandbox(); placeTerm('#sandTermSlot'); } if(h==='skicka'){ renderSend(); placeTerm('#sendTermSlot'); } if(h==='generator') renderGen(); }
   $$('nav.side a:not(.back)').forEach(a=>a.classList.toggle('active',a.getAttribute('href')==='#'+(view==='lab'?'labb-'+(labIdx+1):view)));
   window.scrollTo(0,0);
 }
 function placeTerm(sel){ const slot=$(sel); if(slot && $('#termCard').parentElement!==slot) slot.appendChild($('#termCard')); renderTerm(); renderPorts(); }
-function labStats(L,v){ const all=allEff(); const ts=visibleTasks(L,v); const done=ts.filter(t=>taskDone(t,devs[v],all)).length; return {done,total:ts.length}; }
+function labStats(L,v){ v=labDevFor(L,v); const all=allEff(); const ts=visibleTasks(L,v); const done=ts.filter(t=>taskDone(t,devs[v],all)).length; return {done,total:ts.length}; }
 function allEff(){ return {cisco:eff(devs.cisco),aruba:eff(devs.aruba)}; }
 function refreshNav(){
   LABS.forEach((L,i)=>{ const el=$('#navpr-'+i); if(!el) return; const s=labStats(L,ui.vendor); el.textContent=s.done+'/'+s.total; el.classList.toggle('full',s.done===s.total); });
@@ -1582,17 +1829,18 @@ function refreshNav(){
 function renderStart(){
   $('#labCards').innerHTML=LABS.map((L,i)=>{ const c=labStats(L,'cisco'), a=labStats(L,'aruba');
     const bar=(cls,lbl,s)=>'<div class="bar '+cls+'"><em>'+lbl+'</em><i><s style="width:'+(100*s.done/s.total)+'%"></s></i>'+s.done+'/'+s.total+'</div>';
-    return '<a class="card labcard" href="#labb-'+(i+1)+'"><span class="num">Labb '+(i+1)+(L.both?' · båda switcharna':'')+'</span><b>'+esc(L.title)+'</b><p>'+esc(fill(L.intro,'cisco')).slice(0,150)+'…</p><div class="bars">'+(L.both?bar('',' Båda',c):bar('c','Cisco',c)+bar('a','Aruba',a))+'</div></a>'; }).join('');
+    const bars = L.both ? bar('',' Båda',c) : L.devices.map(k=>bar(vendOf(k)==='cisco'?'c':'a',vLabel(k),labStats(L,k))).join('');
+    return '<a class="card labcard'+(L.devices[0].endsWith('Core')?' core':'')+'" href="#labb-'+(i+1)+'"><span class="num">Labb '+(i+1)+(L.both?' · båda switcharna':L.devices[0].endsWith('Core')?' · core-switch':'')+'</span><b>'+esc(L.title)+'</b><p>'+esc(fill(L.intro,L.devices[0])).slice(0,150)+'…</p><div class="bars">'+bars+'</div></a>'; }).join('');
 }
 
 /* ---------- labb ---------- */
 function cmdButtons(list){ return list.map(c=>'<button class="cmd" data-cmd="'+esc(c)+'">'+esc(c)+'</button>').join(''); }
 function renderLab(){
   const L=LABS[labIdx], v=ui.vendor; const ts=visibleTasks(L,v);
-  let h='<div class="crumbs">Labb '+(labIdx+1)+' av '+LABS.length+' · '+(L.both?'Cisco + Aruba':'<span class="pill '+(v==='cisco'?'c':'a')+'">'+VENDORS[v].model+'</span>')+'</div>';
+  let h='<div class="crumbs">Labb '+(labIdx+1)+' av '+LABS.length+' · '+(L.both?'Cisco + Aruba':'<span class="pill '+(vendOf(v)==='cisco'?'c':'a')+'">'+DEVICES[v].model+'</span>')+'</div>';
   h+='<h1>'+esc(L.title)+'</h1><p class="lead">'+esc(fill(L.intro,v))+'</p>';
-  if(!L.both) h+='<div class="notice">Du labbar på <b>'+(v==='cisco'?'Cisco':'Aruba')+'</b>. Växla tillverkare med knapparna ovanför terminalen – uppgifterna och tipsen följer med. Switcharna sparas, så labbarna bygger vidare på varandra.</div>';
-  if(L.broken) h+='<div class="notice w"><b>Starta här:</b> ladda in den trasiga konfigurationen. Den ersätter allt på '+(v==='cisco'?'Cisco':'Aruba')+'-switchen.<div class="row" style="margin-top:8px"><button class="btn warn sm" id="btnBroken">Ladda felkonfigurationen</button></div></div>';
+  if(!L.both) h+='<div class="notice">Du labbar på <b>'+esc(DEVICES[v].model)+'</b>. Växla tillverkare med knapparna ovanför terminalen – uppgifterna och tipsen följer med. Switcharna sparas, så labbarna bygger vidare på varandra.</div>';
+  if(L.broken) h+='<div class="notice w"><b>Starta här:</b> ladda in den trasiga konfigurationen. Den ersätter allt på '+vLabel(v)+'.<div class="row" style="margin-top:8px"><button class="btn warn sm" id="btnBroken">Ladda felkonfigurationen</button></div></div>';
   if(L.both) h+='<div class="notice">Har du gjort labb 1–6 på båda switcharna är det mesta redan klart. Annars kan du ladda en färdig grundkonfiguration på båda och sedan leta skillnader.<div class="row" style="margin-top:8px"><button class="btn sec sm" id="btnBoth">Ladda grundkonfig på båda switcharna</button></div></div>';
   h+='<div class="progress"><i><s id="labBar"></s></i><span id="labCount"></span></div><div class="done-banner" id="labDone">Snyggt! Alla uppgifter i labben är klara. '+(labIdx<LABS.length-1?'<a href="#labb-'+(labIdx+2)+'">Gå vidare till nästa labb →</a>':'')+'</div><ol class="tasks">';
   ts.forEach((t,i)=>{ const desc=t.d ? (typeof t.d==='string'?t.d:(t.d[v]||'')) : '';
@@ -1600,11 +1848,11 @@ function renderLab(){
     else cmds=cmdButtons(t.s[v]||[]);
     h+='<li data-i="'+i+'"><span class="chk">✓</span><div><b>'+esc(fill(t.t,v))+'</b>'+(desc?'<p>'+esc(fill(desc,v))+'</p>':'')+(cmds?'<details><summary>Tips – visa kommandon</summary><div class="cmds">'+cmds+'</div><p class="muted" style="font-size:12px">Klicka på en rad för att lägga den i terminalen.</p></details>':'')+'</div></li>'; });
   h+='</ol>';
-  if(!L.both){ const all=ts.flatMap(t=>t.s[v]||[]); h+='<details class="card" style="margin-top:14px;padding:10px 14px"><summary>Visa hela facit för '+(v==='cisco'?'Cisco':'Aruba')+'</summary><pre>'+esc(all.join('\n'))+'</pre></details>'; }
+  if(!L.both){ const all=ts.flatMap(t=>t.s[v]||[]); h+='<details class="card" style="margin-top:14px;padding:10px 14px"><summary>Visa hela facit för '+vLabel(v)+'</summary><pre>'+esc(all.join('\n'))+'</pre></details>'; }
   h+='<div class="lab-nav">'+(labIdx>0?'<a class="btn sec sm" href="#labb-'+labIdx+'">← '+esc(LABS[labIdx-1].title)+'</a>':'<span></span>')+(labIdx<LABS.length-1?'<a class="btn sec sm" href="#labb-'+(labIdx+2)+'">'+esc(LABS[labIdx+1].title)+' →</a>':'')+'</div>';
   $('#labLeft').innerHTML=h; refreshLab();
-  const b=$('#btnBroken'); if(b) b.onclick=()=>confirmBox('Ladda felkonfigurationen på '+VENDORS[v].model+'? Allt som finns på switchen nu ersätts.',()=>{ const d=VENDORS[v].factory(); applyConfig(d,labConfigFor(v)); applyConfig(d,BROKEN[v]); d.flags={shows:{},broken:true}; devs[v]=d; welcome(v); sys(v,'Felkonfigurationen är inläst och sparad. Användarna klagar – börja felsöka med show-kommandon.'); renderTerm(); afterCmd(); });
-  const bb=$('#btnBoth'); if(bb) bb.onclick=()=>confirmBox('Ladda grundkonfigurationen (från generatorn) på båda switcharna? Det som finns nu ersätts.',()=>{ for(const vv of ['cisco','aruba']){ const d=VENDORS[vv].factory(); applyConfig(d,labConfigFor(vv)); d.flags={shows:{}}; devs[vv]=d; welcome(vv); sys(vv,'Grundkonfigurationen är inläst.'); } renderTerm(); afterCmd(); });
+  const b=$('#btnBroken'); if(b) b.onclick=()=>confirmBox('Ladda felkonfigurationen på '+DEVICES[v].model+'? Allt som finns på switchen nu ersätts.',()=>{ const d=DEVICES[v].factory(); applyConfig(d,labConfigFor(v)); applyConfig(d,BROKEN[v]); d.flags={shows:{},broken:true}; devs[v]=d; welcome(v); sys(v,'Felkonfigurationen är inläst och sparad. Användarna klagar – börja felsöka med show-kommandon.'); renderTerm(); afterCmd(); });
+  const bb=$('#btnBoth'); if(bb) bb.onclick=()=>confirmBox('Ladda grundkonfigurationen (från generatorn) på båda switcharna? Det som finns nu ersätts.',()=>{ for(const vv of ['cisco','aruba']){ const d=DEVICES[vv].factory(); applyConfig(d,labConfigFor(vv)); d.flags={shows:{}}; devs[vv]=d; welcome(vv); sys(vv,'Grundkonfigurationen är inläst.'); } renderTerm(); afterCmd(); });
 }
 function refreshLab(){
   if(view!=='lab') return; const L=LABS[labIdx], v=ui.vendor, all=allEff(); const ts=visibleTasks(L,v); let done=0;
@@ -1616,8 +1864,10 @@ function refreshLab(){
 const CHIPS={
   cisco:['enable','configure terminal','show running-config','show vlan brief','show interfaces status','show interfaces trunk','show ip interface brief','show running-config | section interface','show interfaces gi1/0/1 switchport','do show vlan brief','default interface gi1/0/5','reload'],
   aruba:['configure','show running-config','show vlans','show vlans 10','show vlans ports 25 detail','show interfaces brief','show ip','show running-config | include vlan','show spanning-tree','interface 5','vlan 10','reload'],
+  ciscoCore:['enable','show module','show interfaces status','show ip route','configure terminal','interface range te2/0/1-4','interface vlan 10','ip routing','ip route 0.0.0.0 0.0.0.0 192.168.99.254','show running-config | section interface Vlan'],
+  arubaCore:['show modules','show interfaces brief','show ip route','configure','vlan 10 tagged B1-B4','vlan 10 ip address 192.168.10.1/24','ip routing','ip route 0.0.0.0/0 192.168.99.254','show vlans ports B1 detail','show running-config'],
 };
-function renderSandbox(){ $('#sandChips').innerHTML=CHIPS[ui.vendor].map(c=>'<button data-cmd="'+esc(c)+'">'+esc(c)+'</button>').join(''); }
+function renderSandbox(){ $('#sandChips').innerHTML=(CHIPS[ui.vendor]||[]).map(c=>'<button data-cmd="'+esc(c)+'">'+esc(c)+'</button>').join(''); }
 
 /* ---------- skicka konfiguration ---------- */
 const SNIPS={
@@ -1635,11 +1885,21 @@ const SNIPS={
     ['Parkera port 12','configure\nvlan 999 untagged 12\ninterface 12\n   name "OANVAND"\n   disable\n   exit\nwrite memory'],
     ['Ta bort VLAN 40 helt','configure\nno vlan 40\nwrite memory'],
   ],
+  ciscoCore:[
+    ['Nytt VLAN 50 med gateway och nedlänkar','configure terminal\nvlan 50\n name WIFI\n exit\ninterface vlan 50\n ip address 192.168.50.1 255.255.255.0\n no shutdown\n exit\ninterface range te2/0/1-4\n switchport trunk allowed vlan add 50\n exit\nend\nwrite memory'],
+    ['Standardroute mot brandväggen','configure terminal\nip routing\nip route 0.0.0.0 0.0.0.0 192.168.99.254\nend\nwrite memory'],
+    ['Ny nedlänk på Te2/0/5','configure terminal\ninterface te2/0/5\n description TILL-ACCESS-5\n switchport mode trunk\n switchport trunk allowed vlan 10,20,30,99\n switchport nonegotiate\n no shutdown\n exit\nend\nwrite memory'],
+  ],
+  arubaCore:[
+    ['Nytt VLAN 50 med gateway och nedlänkar','configure\nvlan 50\n   name "WIFI"\n   tagged B1-B4\n   ip address 192.168.50.1/24\n   exit\nwrite memory'],
+    ['Standardroute mot brandväggen','configure\nip routing\nip route 0.0.0.0/0 192.168.99.254\nwrite memory'],
+    ['Ny nedlänk på B5','configure\nvlan 10 tagged B5\nvlan 20 tagged B5\nvlan 30 tagged B5\nvlan 99 tagged B5\nvlan 1\n   no untagged B5\n   exit\ninterface B5 name "TILL-ACCESS-5"\nwrite memory'],
+  ],
 };
 function renderSend(){
-  const v=ui.vendor; $('#sendVendor').innerHTML='Skickas till <span class="pill '+(v==='cisco'?'c':'a')+'">'+VENDORS[v].model+'</span> – byt med knapparna ovanför terminalen.';
+  const v=ui.vendor; $('#sendVendor').innerHTML='Skickas till <span class="pill '+(vendOf(v)==='cisco'?'c':'a')+'">'+DEVICES[v].model+'</span> – byt med knapparna ovanför terminalen.';
   $('#sendText').value=ui.send[v]||'';
-  $('#snipSel').innerHTML='<option value="">Ladda ett exempel…</option>'+SNIPS[v].map((s,i)=>'<option value="'+i+'">'+esc(s[0])+'</option>').join('');
+  $('#snipSel').innerHTML='<option value="">Ladda ett exempel…</option>'+(SNIPS[v]||[]).map((s,i)=>'<option value="'+i+'">'+esc(s[0])+'</option>').join('');
 }
 
 /* ---------- generator ---------- */
@@ -1698,6 +1958,15 @@ const CMP=[
  ['PortFast / ändport','spanning-tree portfast','spanning-tree 1-20 admin-edge-port'],
  ['BPDU guard','spanning-tree bpduguard enable','spanning-tree 1-20 bpdu-protection'],
  ['NTP','ntp server 192.168.99.1','sntp unicast\nsntp server priority 1 192.168.99.1\ntimesync sntp'],
+ ['Core-switchar och moduler'],
+ ['Modell i labbet','Catalyst 9407R (7 slots, supervisor i slot 3–4)','Aruba 5406R zl2 (6 slots A–F)'],
+ ['Portnamn i chassi','Gi1/0/5 = slot 1, port 5\nTe2/0/1 = slot 2, port 1 (10G)','A5 = slot A, port 5\nB1 = slot B, port 1'],
+ ['Portintervall','interface range te2/0/1-4','vlan 10 tagged B1-B4\ninterface B1-B4'],
+ ['Visa moduler','show module','show modules'],
+ ['Routing mellan VLAN','ip routing','ip routing'],
+ ['Gateway för ett VLAN','interface vlan 10\n ip address 192.168.10.1 255.255.255.0\n no shutdown','vlan 10 ip address 192.168.10.1/24'],
+ ['Standardroute','ip route 0.0.0.0 0.0.0.0 192.168.99.254','ip route 0.0.0.0/0 192.168.99.254'],
+ ['Routingtabell','show ip route','show ip route'],
  ['Verifiera'],
  ['Hela konfigurationen','show running-config','show running-config'],
  ['VLAN-översikt','show vlan brief','show vlans'],
@@ -1717,9 +1986,9 @@ function confirmBox(text,cb){ $('#modalText').textContent=text; confirmCb=cb; $(
 
 /* ---------- start ---------- */
 function init(){
-  const had=load(); welcome('cisco'); welcome('aruba');
-  if(had){ sys('cisco','Din tidigare labbsession är återställd.'); sys('aruba','Din tidigare labbsession är återställd.'); }
-  $('#navLabs').innerHTML=LABS.map((L,i)=>'<a class="labl" href="#labb-'+(i+1)+'"><span class="ic">'+(i+1)+'</span>'+esc(L.title)+'<span class="pr" id="navpr-'+i+'"></span></a>').join('');
+  const had=load(); DEVKEYS.forEach(welcome);
+  if(had) DEVKEYS.forEach(k=>sys(k,'Din tidigare labbsession är återställd.'));
+  $('#navLabs').innerHTML=LABS.map((L,i)=>(i>0&&L.devices[0].endsWith('Core')&&!LABS[i-1].devices[0].endsWith('Core')?'<div class="sec">Core-labbar</div>':'')+'<a class="labl" href="#labb-'+(i+1)+'"><span class="ic">'+(i+1)+'</span>'+esc(L.title)+'<span class="pr" id="navpr-'+i+'"></span></a>').join('');
   renderCmp();
   const inp=$('#termIn');
   inp.addEventListener('keydown',e=>{
@@ -1734,21 +2003,23 @@ function init(){
   });
   inp.addEventListener('paste',e=>{ const t=(e.clipboardData||window.clipboardData).getData('text'); if(t && /\n/.test(t.trim())){ e.preventDefault(); const lines=(inp.value+t).replace(/\r/g,'').split('\n'); if(lines[lines.length-1]==='') lines.pop(); inp.value=''; feedLines(lines); } });
   $('#term').addEventListener('click',()=>{ if(!window.getSelection().toString()) inp.focus(); });
+  $('#vendorSeg').innerHTML=DEVKEYS.map(k=>'<button data-v="'+k+'" data-vendor="'+vendOf(k)+'">'+esc(vLabel(k))+'</button>').join('');
   $$('#vendorSeg button').forEach(b=>b.onclick=()=>setVendor(b.dataset.v));
+  $('#ports').addEventListener('change',e=>{ if(e.target.classList.contains('modsel')) onModuleChange(e.target); });
   $('#btnClear').onclick=()=>{ bufs[ui.vendor]=[]; renderTerm(); };
-  $('#btnReset').onclick=()=>confirmBox('Fabriksåterställ '+VENDORS[ui.vendor].model+'? Både running- och startup-config raderas.',()=>resetDevice(ui.vendor));
+  $('#btnReset').onclick=()=>confirmBox('Fabriksåterställ '+DEVICES[ui.vendor].model+'? Modulerna i chassit sitter kvar. Både running- och startup-config raderas.',()=>resetDevice(ui.vendor));
   $$('.term-keys button').forEach(b=>b.onclick=()=>{ const k=b.dataset.k; if(k==='tab') tabNow(); else if(k==='?') helpNow(); else if(k==='up') histMove(-1); else if(k==='down') histMove(1); else if(k==='cz') ctrlZ(); else if(k==='enter'){ const t=inp.value; inp.value=''; submit(t); } inp.focus(); });
   document.addEventListener('click',e=>{ const c=e.target.closest('[data-cmd]'); if(c){ const t=c.dataset.cmd; inp.value=t.replace(/\s{3,}\(.*\)$/,''); inp.focus(); if(window.innerWidth<1100) $('#termCard').scrollIntoView({behavior:'smooth',block:'start'}); } });
   $('#modalYes').onclick=()=>{ $('#modal').classList.remove('show'); if(confirmCb) confirmCb(); confirmCb=null; };
   $('#modalNo').onclick=()=>{ $('#modal').classList.remove('show'); confirmCb=null; };
   // skicka
   $('#sendText').addEventListener('input',e=>{ ui.send[ui.vendor]=e.target.value; save(); });
-  $('#snipSel').onchange=e=>{ const s=SNIPS[ui.vendor][+e.target.value]; if(s){ const t=typeof s[1]==='function'?s[1]():s[1]; ui.send[ui.vendor]=t; $('#sendText').value=t; save(); } e.target.value=''; };
+  $('#snipSel').onchange=e=>{ const s=(SNIPS[ui.vendor]||[])[+e.target.value]; if(s){ const t=typeof s[1]==='function'?s[1]():s[1]; ui.send[ui.vendor]=t; $('#sendText').value=t; save(); } e.target.value=''; };
   $('#btnSend').onclick=async()=>{ if(sending) return; const lines=$('#sendText').value.replace(/\r/g,'').split('\n'); while(lines.length && !lines[lines.length-1].trim()) lines.pop(); if(!lines.length){ toast('Inget att skicka'); return; }
     $('#btnSend').disabled=true; $('#btnStop').disabled=false; const n=await feedLines(lines,(i,t)=>{ $('#sendProg').textContent='Skickat '+i+' av '+t+' rader'; });
     $('#btnSend').disabled=false; $('#btnStop').disabled=true; const errs=bufs[ui.vendor].slice(-400).join('').match(/class="ln err"/g); $('#sendProg').textContent='Klart: '+n+' rader skickade. Granska utdata i terminalen efter felrader (rött).'; };
   $('#btnStop').onclick=()=>{ stopSend=true; };
-  $('#btnGetRun').onclick=()=>{ const t=VENDORS[ui.vendor].run(cur(),true).join('\n'); const pre=ui.vendor==='cisco'?'enable\nconfigure terminal\n':'configure\n'; ui.send[ui.vendor]=pre+t; $('#sendText').value=pre+t; save(); toast('Running-config hämtad'); };
+  $('#btnGetRun').onclick=()=>{ const t=VENDORS[cur().vendor].run(cur(),true).join('\n'); const pre=cur().vendor==='cisco'?'enable\nconfigure terminal\n':'configure\n'; ui.send[ui.vendor]=pre+t; $('#sendText').value=pre+t; save(); toast('Running-config hämtad'); };
   $('#btnClearSend').onclick=()=>{ ui.send[ui.vendor]=''; $('#sendText').value=''; save(); };
   $('#btnCopySend').onclick=()=>copyText($('#sendText').value);
   // generator

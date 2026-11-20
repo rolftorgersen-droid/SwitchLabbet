@@ -1,5 +1,13 @@
 # Ändringslogg
 
+## 1.1.0 – 2026-11-20
+- Två modulära core-switchar: Cisco Catalyst 9407R och Aruba 5406R zl2.
+- Klickbart chassi under terminalen: sätt i och ta ur moduler (supervisor, 48x 1G, 24x 10G, zl2-moduler) med loggmeddelanden som på riktiga switchar.
+- Portnamn efter slot (Te2/0/1, B1), portintervall över moduler och show module / show modules.
+- Routing: ip routing, statiska routes och show ip route på alla switchar.
+- Tre nya labbar: chassi och moduler, VLAN och nedlänkar, routing mellan VLAN.
+- Fusklapp och guide utökade med core-switchar.
+
 ## 1.0.1 – 2026-11-20
 - Länk tillbaka till programsidan på rolfit.se i sidomenyn.
 
