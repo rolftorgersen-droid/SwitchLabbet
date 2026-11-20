@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Switchlabbet – lär dig Cisco och Aruba</title>
+<meta name="version" content="{{VERSION}}">
+<meta name="description" content="Interaktivt switchlabb: lär dig grundkonfiguration, VLAN, trunkar och härdning på Cisco IOS-XE och Aruba 2930F direkt i webbläsaren.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='4' y='16' width='56' height='32' rx='7' fill='%233fb8af'/%3E%3Cg fill='%230d1218'%3E%3Crect x='11' y='24' width='7' height='6' rx='1'/%3E%3Crect x='21' y='24' width='7' height='6' rx='1'/%3E%3Crect x='31' y='24' width='7' height='6' rx='1'/%3E%3Crect x='11' y='34' width='7' height='6' rx='1'/%3E%3Crect x='21' y='34' width='7' height='6' rx='1'/%3E%3Crect x='31' y='34' width='7' height='6' rx='1'/%3E%3Crect x='44' y='24' width='9' height='16' rx='1.5'/%3E%3C/g%3E%3C/svg%3E">
+<style>
+/*CSS*/
+</style>
+</head>
+<body>
+<div class="app">
+<nav class="side">
+  <div class="brand">
+    <svg viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="lg" x1="0" x2="1" y1="0" y2="1"><stop offset="0" stop-color="#3fb8af"/><stop offset="1" stop-color="#4c8dff"/></linearGradient></defs><rect x="3" y="14" width="58" height="36" rx="9" fill="url(#lg)"/><g fill="#0d1218"><rect x="10" y="23" width="7" height="6" rx="1.2"/><rect x="20" y="23" width="7" height="6" rx="1.2"/><rect x="30" y="23" width="7" height="6" rx="1.2"/><rect x="10" y="34" width="7" height="6" rx="1.2"/><rect x="20" y="34" width="7" height="6" rx="1.2"/><rect x="30" y="34" width="7" height="6" rx="1.2"/><rect x="43" y="23" width="11" height="17" rx="2"/></g><circle cx="48.5" cy="31.5" r="2.4" fill="#7ee0a1"/></svg>
+    <div><b>Switchlabbet</b><small>Cisco &amp; Aruba · v{{VERSION}}</small></div>
+  </div>
+  <a href="#start"><span class="ic">⌂</span>Start</a>
+  <div class="sec">Labbar</div>
+  <div id="navLabs" style="display:contents"></div>
+  <div class="sec">Verktyg</div>
+  <a href="#sandlada"><span class="ic">&gt;_</span>Fri träning</a>
+  <a href="#skicka"><span class="ic">⇪</span>Skicka konfiguration</a>
+  <a href="#generator"><span class="ic">⚙</span>Konfiggenerator</a>
+  <a href="#jamfor"><span class="ic">⇄</span>Cisco vs Aruba</a>
+  <a href="#guide"><span class="ic">?</span>Guide</a>
+  <div class="foot">RolfIT · <a href="https://rolfit.se">rolfit.se</a><br>Switchlabbet version {{VERSION}}<br>Simulator – inga riktiga switchar påverkas.</div>
+</nav>
+<main>
+
+<section class="view" id="v-start">
+  <div class="hero">
+    <svg class="deco" viewBox="0 0 400 140" aria-hidden="true"><rect x="2" y="20" width="396" height="100" rx="14" fill="none" stroke="#3fb8af" stroke-width="3"/><g fill="#3fb8af"><rect x="22" y="44" width="20" height="16" rx="3"/><rect x="48" y="44" width="20" height="16" rx="3"/><rect x="74" y="44" width="20" height="16" rx="3"/><rect x="100" y="44" width="20" height="16" rx="3"/><rect x="126" y="44" width="20" height="16" rx="3"/><rect x="152" y="44" width="20" height="16" rx="3"/><rect x="22" y="76" width="20" height="16" rx="3"/><rect x="48" y="76" width="20" height="16" rx="3"/><rect x="74" y="76" width="20" height="16" rx="3"/><rect x="100" y="76" width="20" height="16" rx="3"/><rect x="126" y="76" width="20" height="16" rx="3"/><rect x="152" y="76" width="20" height="16" rx="3"/><rect x="300" y="50" width="34" height="38" rx="4"/><rect x="342" y="50" width="34" height="38" rx="4"/></g></svg>
+    <h1>Lär dig konfigurera switchar – på riktigt, utan risk</h1>
+    <p class="lead">Switchlabbet simulerar en <b>Cisco Catalyst 9200</b> (IOS-XE) och en <b>Aruba 2930F</b> (AOS-S) direkt i webbläsaren. Du skriver samma kommandon som på riktiga switchar, ser direkt vad som händer med portarna och får varje uppgift rättad automatiskt.</p>
+    <div class="row" style="margin-top:14px"><a class="btn" href="#labb-1">Börja med labb 1</a><a class="btn sec" href="#sandlada">Fri träning</a><a class="btn sec" href="#jamfor">Fusklapp Cisco vs Aruba</a></div>
+  </div>
+  <div class="grid g3">
+    <div class="card feat"><b>1. Labba steg för steg</b><span class="muted">Åtta labbar: grundkonfig, VLAN, accessportar, trunk, management och SSH, härdning, felsökning och en trunk mellan Cisco och Aruba.</span></div>
+    <div class="card feat"><b>2. Skicka hela konfigurationer</b><span class="muted">Klistra in en färdig konfiguration som i PuTTY och se den köras rad för rad – eller bygg en med generatorn.</span></div>
+    <div class="card feat"><b>3. Förfina det som finns</b><span class="muted">Hämta running-config, gör bara de ändringar som behövs, verifiera och spara. Precis som i drift.</span></div>
+  </div>
+  <h2>Labbar</h2>
+  <p class="muted">Varje labb kan göras på både Cisco och Aruba. Framstegen sparas i din webbläsare.</p>
+  <div class="grid g3" id="labCards"></div>
+</section>
+
+<section class="view" id="v-lab">
+  <div class="lab-grid"><div id="labLeft"></div><div class="lab-right" id="labTermSlot"></div></div>
+</section>
+
+<section class="view" id="v-sandlada">
+  <div class="lab-grid">
+    <div>
+      <h1>Fri träning</h1>
+      <p class="lead">Här finns inga uppgifter – testa vad du vill. Det är samma två switchar som i labbarna, så allt du gör här syns även där.</p>
+      <h3>Prova till exempel</h3>
+      <div class="chips" id="sandChips"></div>
+      <div class="card">
+        <b>Tangenter i terminalen</b>
+        <table style="margin-top:6px"><tr><td><code>?</code></td><td>Visa vad du kan skriva just nu (fungerar mitt i ett kommando)</td></tr><tr><td><code>Tab</code></td><td>Fyll i ett påbörjat ord</td></tr><tr><td><code>↑ ↓</code></td><td>Tidigare kommandon</td></tr><tr><td><code>Ctrl+Z</code></td><td>Cisco: hoppa direkt ur konfigurationsläget</td></tr><tr><td><code>| include</code></td><td>Filtrera utdata, t.ex. <code>show run | include vlan</code></td></tr></table>
+        <p class="muted" style="margin-top:8px">Klistrar du in flera rader körs de en i taget – precis som när du klistrar in i PuTTY.</p>
+      </div>
+    </div>
+    <div class="lab-right" id="sandTermSlot"></div>
+  </div>
+</section>
+
+<section class="view" id="v-skicka">
+  <div class="send-grid">
+    <div>
+      <h1>Skicka konfiguration</h1>
+      <p class="lead">I verkligheten skriver man sällan allt för hand. Man förbereder konfigurationen i en textfil och klistrar in den i terminalen. Här övar du hela flödet.</p>
+      <ol class="steps">
+        <li>Skriv eller ladda en konfiguration nedan (eller ta den från <a href="#generator">generatorn</a>).</li>
+        <li>Klicka <b>Skicka rad för rad</b>. Raderna körs som om du klistrat in dem i PuTTY.</li>
+        <li>Läs utdata – rött betyder att en rad inte gick igenom.</li>
+        <li>Verifiera med show-kommandon och spara.</li>
+      </ol>
+      <p id="sendVendor" class="muted"></p>
+      <div class="row" style="margin-bottom:8px"><select id="snipSel" style="max-width:320px"></select><button class="btn sec sm" id="btnGetRun" title="Hämta switchens nuvarande konfiguration för att förfina den">Hämta running-config</button></div>
+      <textarea id="sendText" spellcheck="false" placeholder="Klistra in eller skriv konfigurationen här…"></textarea>
+      <div class="row" style="margin-top:8px"><button class="btn" id="btnSend">Skicka rad för rad ⇪</button><button class="btn sec" id="btnStop" disabled>Stoppa</button><button class="btn sec sm" id="btnCopySend">Kopiera</button><button class="btn sec sm" id="btnClearSend">Rensa</button></div>
+      <p id="sendProg" class="muted" style="font-size:13px"></p>
+      <div class="card" style="margin-top:12px">
+        <b>Förfina en befintlig konfiguration</b>
+        <ol class="steps">
+          <li><b>Säkerhetskopiera först.</b> Cisco: <code>copy running-config tftp:</code> · Aruba: <code>copy running-config tftp &lt;ip&gt; &lt;fil&gt;</code></li>
+          <li><b>Läs nuläget.</b> <code>show running-config | section interface</code> (Cisco) eller <code>show running-config</code> (Aruba).</li>
+          <li><b>Skicka bara ändringen</b> (delta) – inte hela konfigurationen igen. Ta bort saker med <code>no</code> framför kommandot.</li>
+          <li><b>Se upp med ersättande kommandon.</b> På Cisco ersätter <code>switchport trunk allowed vlan 50</code> hela listan. Använd <code>add</code>/<code>remove</code>.</li>
+          <li><b>Verifiera och spara</b> först när allt fungerar. Har du låst ute dig? Starta om utan att spara så kommer den gamla konfigurationen tillbaka.</li>
+        </ol>
+        <p class="muted">Tryck på <b>Hämta running-config</b> för att få switchens nuvarande konfiguration i rutan som utgångspunkt.</p>
+      </div>
+    </div>
+    <div class="lab-right" id="sendTermSlot"></div>
+  </div>
+</section>
+
+<section class="view" id="v-generator">
+  <h1>Konfiggenerator</h1>
+  <p class="lead">Fyll i dina uppgifter så skapas en komplett grundkonfiguration för både Cisco och Aruba. Jämför dem sida vid sida, kopiera eller skicka direkt till simulatorn och testa.</p>
+  <div class="card" id="genForm"></div>
+  <div id="genWarn"></div>
+  <div class="grid g2 out" style="margin-top:16px">
+    <div><div class="outhead"><h3><span class="pill c">Cisco IOS-XE</span></h3><button class="btn sec sm" data-copy="genCisco">Kopiera</button><button class="btn sm" data-tosim="cisco">Skicka till simulatorn</button></div><pre id="genCisco"></pre></div>
+    <div><div class="outhead"><h3><span class="pill a">Aruba AOS-S</span></h3><button class="btn sec sm" data-copy="genAruba">Kopiera</button><button class="btn sm" data-tosim="aruba">Skicka till simulatorn</button></div><pre id="genAruba"></pre></div>
+  </div>
+  <p class="muted" style="font-size:13px">Lösenord i klartext i en textfil är en risk – radera filen eller byt lösenord när switchen är på plats.</p>
+</section>
+
+<section class="view" id="v-jamfor">
+  <h1>Cisco vs Aruba – fusklapp</h1>
+  <p class="lead">Den största skillnaden i tänk: <b>Cisco är portcentrerat</b> – du går in på porten och säger vilket VLAN den ska ha. <b>Aruba AOS-S är VLAN-centrerat</b> – du går in i VLAN:et och säger vilka portar som ska vara med. Trunk heter <i>tagged</i> och accessport heter <i>untagged</i> hos Aruba.</p>
+  <div class="tablewrap"><table id="cmpTable"></table></div>
+</section>
+
+<section class="view" id="v-guide">
+  <h1>Guide: från kartong till drift</h1>
+  <p class="lead">Så här går du tillväga med en riktig switch – och hur du använder Switchlabbet för att förbereda dig.</p>
+  <div class="cols2">
+    <div class="card" style="margin-bottom:14px"><h3 style="margin-top:0">1. Anslut med konsolkabel</h3>
+      <p>Både Catalyst 9200 och Aruba 2930F har en konsolport (RJ45, och på många modeller även USB). Anslut till datorn och öppna Enhetshanteraren för att se vilken COM-port kabeln fick.</p>
+      <p>Öppna <b>PuTTY</b> → <i>Serial</i>, välj COM-porten och ställ in:</p>
+      <pre>Hastighet: 9600
+Data bits: 8   Parity: None   Stop bits: 1
+Flow control: None</pre>
+      <p class="muted">Tryck Enter några gånger tills prompten syns.</p></div>
+    <div class="card" style="margin-bottom:14px"><h3 style="margin-top:0">2. Första starten</h3>
+      <p><span class="pill c">Cisco</span> En ny switch frågar <code>Would you like to enter the initial configuration dialog?</code> – svara <code>no</code>. Du hamnar i <code>Switch&gt;</code>.</p>
+      <p><span class="pill a">Aruba</span> Tryck på valfri tangent. Utan lösenord hamnar du direkt i manager-läge <code>#</code>.</p>
+      <p>Fabriksåterställ en begagnad switch: Cisco <code>write erase</code> + <code>reload</code> · Aruba <code>erase startup-config</code>.</p></div>
+    <div class="card" style="margin-bottom:14px"><h3 style="margin-top:0">3. Skicka grundkonfigurationen</h3>
+      <ol class="steps">
+        <li>Bygg konfigurationen i en textfil (t.ex. med <a href="#generator">generatorn</a>).</li>
+        <li>Testa den här i simulatorn under <a href="#skicka">Skicka konfiguration</a>.</li>
+        <li>Klistra in i PuTTY med <b>högerklick</b>. Gör det gärna i block om 20–30 rader.</li>
+        <li>Läs utdata: <code>%</code>-rader (Cisco) och <code>Invalid input</code> (Aruba) är fel.</li>
+        <li>Verifiera och spara med <code>write memory</code>.</li>
+      </ol></div>
+    <div class="card" style="margin-bottom:14px"><h3 style="margin-top:0">4. Tips för inklistring</h3>
+      <p>Lägg <code>no ip domain-lookup</code> tidigt på Cisco – annars fryser switchen några sekunder på varje felstavad rad.</p>
+      <p>Konsolen går i 9600 bit/s och kan tappa tecken vid långa inklistringar. Ställ in en liten fördröjning per rad i ditt terminalprogram, eller klistra in via SSH när management fungerar.</p>
+      <p>Bannern på Cisco: avsluta med samma tecken som du började med (<code>#</code>).</p></div>
+    <div class="card" style="margin-bottom:14px"><h3 style="margin-top:0">5. Förfina och underhåll</h3>
+      <p>Säkerhetskopiera före varje ändring. Hämta bara den del du ska ändra med filter:</p>
+      <pre>show running-config | section interface GigabitEthernet1/0/5
+show running-config | include vlan</pre>
+      <p>Skicka endast ändringen (delta), verifiera, spara. På Cisco kan du lägga in en säkerhetsspärr innan riskabla ändringar på distans: <code>reload in 10</code> – switchen startar om med den sparade konfigurationen om du låser ute dig. Avbryt med <code>reload cancel</code> när allt fungerar. (Finns inte i simulatorn.)</p></div>
+    <div class="card" style="margin-bottom:14px"><h3 style="margin-top:0">6. AOS-S, AOS-CX och IOS</h3>
+      <p>Aruba 2930F kör <b>AOS-S</b> (ArubaOS-Switch, tidigare HP ProCurve) – det är den syntaxen labbet lär ut. Arubas nyare CX-switchar (6000/6100/6200/6300) kör <b>AOS-CX</b>, som liknar Cisco mer:</p>
+      <pre>interface 1/1/1
+    vlan access 10
+interface 1/1/49
+    vlan trunk allowed 10,20</pre>
+      <p>Cisco Catalyst 9200 kör <b>IOS-XE</b>. Äldre Catalyst 2960 kör klassisk IOS, men kommandona för VLAN och portar är i stort sett desamma (portarna heter där <code>Gi1/0/x</code> även för upplänkar).</p></div>
+  </div>
+</section>
+
+</main>
+</div>
+
+<div style="display:none">
+<div class="term-card" id="termCard">
+  <div class="term-head">
+    <div class="seg" id="vendorSeg"><button data-v="cisco">Cisco</button><button data-v="aruba">Aruba</button></div>
+    <span class="term-model" id="termModel"></span><span class="spacer"></span>
+    <button class="btn sec sm" id="btnClear">Rensa skärm</button><button class="btn sec sm" id="btnReset">Fabriksåterställ</button>
+  </div>
+  <div class="term" id="term"><div id="termOut"></div><div class="tline"><span class="pr" id="termPrompt"></span><input id="termIn" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-label="Kommando"></div></div>
+  <div class="term-keys"><button data-k="tab">Tab</button><button data-k="?">?</button><button data-k="up">↑</button><button data-k="down">↓</button><button data-k="cz">Ctrl+Z</button><button data-k="enter">Enter ⏎</button><span class="hint">Håll muspekaren över en port för detaljer</span></div>
+  <div class="ports" id="ports"></div>
+</div>
+</div>
+
+<div class="modal" id="modal"><div class="box"><p id="modalText"></p><div class="row" style="justify-content:flex-end;margin-top:14px"><button class="btn sec" id="modalNo">Avbryt</button><button class="btn" id="modalYes">Fortsätt</button></div></div></div>
+<div class="toast" id="toast"></div>
+
+<script>
+/*JS*/
+</script>
+</body>
+</html>

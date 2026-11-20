@@ -1,0 +1,136 @@
+/* ===================== Labbar ===================== */
+const LV = {
+  cisco:{host:'SW-KONTOR-01',ip:'192.168.99.10',up:'Gi1/1/1',upl:'gi1/1/1',show:'show vlan brief'},
+  aruba:{host:'SW-KONTOR-02',ip:'192.168.99.11',up:'port 25',upl:'25',show:'show vlans'},
+};
+const fill = (s,v) => String(s).replace(/\{(\w+)\}/g,(m,k)=>LV[v][k]!==undefined?LV[v][k]:m);
+const portsIn = (e,ns,v,acc) => ns.every(n=>{ const p=e.ports[n]; return p.untagged===v && !p.trunk && (e.vendor!=='cisco'||!acc||p.access); });
+const vname = (e,id,nm) => e.vlans[id]!==undefined && eqI(e.vlans[id],nm);
+const has = (arr,list) => list.every(x=>arr.includes(x));
+const R20 = range(1,20);
+
+const LABS = [
+{ id:'grund', title:'Grundkonfiguration', icon:'1',
+  intro:'Du står med en fabriksny switch kopplad via konsolkabel. Ge den ett namn, säkra administrationen och spara. Det här är de första kommandona i varje installation.',
+  tasks:[
+   {t:'Gå in i konfigurationsläge', d:{cisco:'Cisco har tre nivåer: användarläge (>), privilegierat läge (#) och konfigurationsläge ((config)#). Titta på hur prompten ändras.',aruba:'Aruba 2930F hamnar direkt i manager-läge (#) när inget lösenord är satt. Ett kommando tar dig till (config)#.'},
+    c:(e,d)=>!!d.flags.config, s:{cisco:['enable','configure terminal'],aruba:['configure']}},
+   {t:'Ge switchen namnet {host}', d:'Värdnamnet syns i prompten och gör att du alltid vet vilken switch du står i.',
+    c:(e,d)=>eqI(e.hostname,fill('{host}',d.vendor)), s:{cisco:['hostname SW-KONTOR-01'],aruba:['hostname "SW-KONTOR-02"']}},
+   {t:'Skapa administratörskontot admin med lösenordet Labb123!', d:{cisco:'Skapa både ett lokalt konto med nivå 15 och ett enable secret (skyddar #-läget).',aruba:'På AOS-S är manager-kontot administratören. Operator är ett läskonto.'},
+    c:e=>e.admin, s:{cisco:['username admin privilege 15 secret Labb123!','enable secret Labb123!'],aruba:['password manager user-name admin plaintext Labb123!']}},
+   {t:'Lägg in en inloggningsbanner', d:'Bannern visas före inloggning. Undvik å, ä och ö – alla terminaler visar dem inte rätt.',
+    c:e=>!!e.banner, s:{cisco:['banner motd #Endast behorig personal#'],aruba:['banner motd "Endast behorig personal"']}},
+   {v:'cisco', t:'Stäng av DNS-uppslag av felskrivna kommandon', d:'Skriv först ett påhittat ord i #-läge, t.ex. "shwo", och se hur switchen fryser medan den försöker slå upp ordet som ett värdnamn. Stäng sedan av det.',
+    c:(e,d)=>!d.domainLookup, s:{cisco:['no ip domain-lookup']}},
+   {v:'cisco', t:'Se till att loggmeddelanden inte avbryter det du skriver', d:'logging synchronous på konsolen gör att loggar skrivs ut och sedan visas din påbörjade rad igen.',
+    c:(e,d)=>d.con.logsync, s:{cisco:['line console 0','logging synchronous','exit']}},
+   {t:'Ställ in svensk tidszon', d:{cisco:'CET = UTC+1. Sommartid läggs till med clock summer-time.',aruba:'AOS-S anger tidszonen i minuter: 60 = UTC+1.'},
+    c:e=>e.tz, s:{cisco:['clock timezone CET 1 0','clock summer-time CEST recurring last Sun Mar 2:00 last Sun Oct 3:00'],aruba:['time timezone 60','time daylight-time-rule western-europe']}},
+   {t:'Kontrollera konfigurationen och spara den', d:'Allt du skriver hamnar i running-config (RAM) och försvinner vid omstart. Spara till startup-config.',
+    c:e=>e.saved && e.hostnameSet, s:{cisco:['end','show running-config','copy running-config startup-config'],aruba:['show running-config','write memory']}},
+  ]},
+{ id:'vlan', title:'Skapa VLAN', icon:'2',
+  intro:'Ett VLAN delar upp switchen i flera logiska nät. Skapa nätet för kontoret: personal, gäster, skrivare, kameror, management och ett parkerings-VLAN för oanvända portar.',
+  tasks:[
+   {t:'VLAN 10 med namnet PERSONAL', c:e=>vname(e,10,'PERSONAL'), s:{cisco:['configure terminal','vlan 10','name PERSONAL','exit'],aruba:['configure','vlan 10 name "PERSONAL"']}, d:{cisco:'På Cisco går du in i VLAN-läget och sätter namnet där.',aruba:'På Aruba kan allt göras på en rad.'}},
+   {t:'VLAN 20 med namnet GAST', c:e=>vname(e,20,'GAST'), s:{cisco:['vlan 20','name GAST','exit'],aruba:['vlan 20 name "GAST"']}},
+   {t:'VLAN 30 med namnet SKRIVARE', c:e=>vname(e,30,'SKRIVARE'), s:{cisco:['vlan 30','name SKRIVARE','exit'],aruba:['vlan 30 name "SKRIVARE"']}},
+   {t:'VLAN 99 med namnet MGMT', d:'Management-VLAN:et är det nät du administrerar switchen via. Håll det skilt från användarna.', c:e=>vname(e,99,'MGMT'), s:{cisco:['vlan 99','name MGMT','exit'],aruba:['vlan 99 name "MGMT"']}},
+   {t:'VLAN 999 med namnet PARKERING', d:'Oanvända portar läggs i ett VLAN som inte går någonstans. Då hamnar ingen i ett riktigt nät av misstag.', c:e=>vname(e,999,'PARKERING'), s:{cisco:['vlan 999','name PARKERING','exit'],aruba:['vlan 999 name "PARKERING"']}},
+   {t:'Verifiera att alla VLAN finns', d:'Vana att alltid verifiera efter en ändring.', c:(e,d)=>!!d.flags.shows.vlan, s:{cisco:['do show vlan brief'],aruba:['show vlans']}},
+  ]},
+{ id:'access', title:'Accessportar', icon:'3',
+  intro:'Nu kopplar du in datorerna. En accessport tillhör en enda VLAN och skickar trafiken otaggad, så datorn märker inget av VLAN:et. Port 1–8 är personal, 9–16 gäster och 17–20 skrivare.',
+  tasks:[
+   {t:'Port 1–8 till VLAN 10 (PERSONAL)', d:{cisco:'Använd interface range för att ändra flera portar samtidigt. Sätt alltid switchport mode access – annars kan porten förhandla fram en trunk (DTP).',aruba:'På AOS-S anger du vilka portar som är otaggade i VLAN:et. En port kan bara vara otaggad i ett VLAN, så den flyttas automatiskt från VLAN 1.'},
+    c:e=>portsIn(e,range(1,8),10,true), s:{cisco:['interface range gi1/0/1-8','switchport mode access','switchport access vlan 10','exit'],aruba:['vlan 10 untagged 1-8']}},
+   {t:'Port 9–16 till VLAN 20 (GAST)', c:e=>portsIn(e,range(9,16),20,true), s:{cisco:['interface range gi1/0/9-16','switchport mode access','switchport access vlan 20','exit'],aruba:['vlan 20 untagged 9-16']}},
+   {t:'Port 17–20 till VLAN 30 (SKRIVARE)', c:e=>portsIn(e,range(17,20),30,true), s:{cisco:['interface range gi1/0/17-20','switchport mode access','switchport access vlan 30','exit'],aruba:['vlan 30 untagged 17-20']}},
+   {t:'Ge port 17 beskrivningen SKRIVARE-PLAN1', d:'Beskrivningar gör felsökning mycket enklare – de syns i statuslistorna.', c:e=>!!e.ports[17].desc, s:{cisco:['interface gi1/0/17','description SKRIVARE-PLAN1','exit'],aruba:['interface 17 name "SKRIVARE-PLAN1"']}},
+   {t:'Verifiera portarna', c:(e,d)=>!!(d.flags.shows.status||d.flags.shows.vlan), s:{cisco:['do show interfaces status','do show vlan brief'],aruba:['show vlans 10','show interfaces brief']}},
+  ]},
+{ id:'trunk', title:'Trunk / upplänk', icon:'4',
+  intro:'Upplänken {up} går till core-switchen och ska bära flera VLAN samtidigt. Trafiken taggas med 802.1Q så att mottagaren vet vilket VLAN varje ram tillhör. Cisco kallar det trunk, Aruba kallar det taggade portar.',
+  tasks:[
+   {t:'Låt {up} bära VLAN 10, 20, 30 och 99 taggat', d:{cisco:'Ange exakt vilka VLAN som får gå – släpp inte igenom alla (standard är 1-4094).',aruba:'På AOS-S taggar du porten i varje VLAN den ska bära.'},
+    c:e=>has(e.ports[UPLINK].tagged,[10,20,30,99]), s:{cisco:['interface gi1/1/1','switchport mode trunk','switchport trunk allowed vlan 10,20,30,99'],aruba:['vlan 10 tagged 25','vlan 20 tagged 25','vlan 30 tagged 25','vlan 99 tagged 25']}},
+   {t:'Ingen otaggad VLAN 1-trafik på upplänken', d:{cisco:'Native VLAN är 1, men eftersom VLAN 1 inte finns i allowed-listan skickas ingen otaggad trafik. Kontrollera med show interfaces trunk.',aruba:'Porten är fortfarande otaggad i VLAN 1. Ta bort den därifrån – det går nu eftersom porten är medlem i andra VLAN.'},
+    c:e=>e.ports[UPLINK].untagged==null && e.ports[UPLINK].tagged.length>0, s:{cisco:['switchport trunk allowed vlan 10,20,30,99'],aruba:['vlan 1','no untagged 25','exit']}},
+   {v:'cisco', t:'Stäng av DTP-förhandlingen på upplänken', d:'DTP (Dynamic Trunking Protocol) är Cisco-specifikt. Stäng av det på trunkar så kan ingen förhandla fram en trunk.',
+    c:e=>e.ports[UPLINK].nonego, s:{cisco:['switchport nonegotiate']}},
+   {t:'Beskriv upplänken som UPLINK-CORE', c:e=>/uplink/i.test(e.ports[UPLINK].desc||''), s:{cisco:['description UPLINK-CORE','exit'],aruba:['interface 25 name "UPLINK-CORE"']}},
+   {t:'Verifiera trunken', c:(e,d)=>!!d.flags.shows.trunk, s:{cisco:['do show interfaces trunk'],aruba:['show vlans ports 25 detail']}},
+  ]},
+{ id:'mgmt', title:'Management och SSH', icon:'5',
+  intro:'Switchen behöver en IP-adress i management-VLAN:et så att du kan nå den över nätet, och åtkomsten ska bara ske via krypterad SSH – aldrig Telnet.',
+  tasks:[
+   {t:'Ge switchen IP-adressen {ip}/24 i VLAN 99', d:{cisco:'På Cisco hamnar IP-adressen på ett virtuellt interface (SVI): interface vlan 99.',aruba:'På AOS-S sätts IP-adressen direkt på VLAN:et.'},
+    c:(e,d)=>e.mgmt.some(m=>m.vlan===99 && m.ip===fill('{ip}',d.vendor) && m.mask==='255.255.255.0' && m.adminUp), s:{cisco:['interface vlan 99','ip address 192.168.99.10 255.255.255.0','no shutdown','exit'],aruba:['vlan 99 ip address 192.168.99.11/24']}},
+   {v:'aruba', t:'Ta bort DHCP-adressen från VLAN 1', d:'Fabriksinställningen är att VLAN 1 hämtar IP via DHCP. Management ska bara finnas i VLAN 99.',
+    c:(e,d)=>!d.vlans[1].ip, s:{aruba:['vlan 1','no ip address','exit']}},
+   {t:'Sätt standardgateway 192.168.99.1', c:e=>e.gw==='192.168.99.1', s:{cisco:['ip default-gateway 192.168.99.1'],aruba:['ip default-gateway 192.168.99.1']}},
+   {v:'cisco', t:'Skapa RSA-nycklar för SSH', d:'Nycklarna kräver ett värdnamn (inte "Switch") och ett domännamn. Använd minst 2048 bitar.',
+    c:(e,d)=>d.rsa>=2048, s:{cisco:['ip domain-name lab.local','crypto key generate rsa modulus 2048']}},
+   {v:'cisco', t:'Använd bara SSH version 2', c:(e,d)=>d.sshv2, s:{cisco:['ip ssh version 2']}},
+   {t:'Tillåt bara SSH (ingen Telnet) med lokala konton', d:{cisco:'VTY-linjerna 0–15 är de virtuella terminalerna som SSH använder.',aruba:'Telnet är påslaget från fabrik på AOS-S. Stäng av det.'},
+    c:e=>e.sshOnly, s:{cisco:['line vty 0 15','login local','transport input ssh','exit'],aruba:['crypto key generate ssh','ip ssh','no telnet-server']}},
+   {t:'Pinga gatewayen 192.168.99.1', d:'Fungerar inte pingen? Management-VLAN:et måste gå taggat på upplänken (labb 4) och interfacet måste vara uppe.',
+    c:(e,d)=>!!d.flags.pingOk, s:{cisco:['end','ping 192.168.99.1'],aruba:['ping 192.168.99.1']}},
+   {t:'Spara', c:e=>e.saved, s:{cisco:['write memory'],aruba:['write memory']}},
+  ]},
+{ id:'harda', title:'Förfina och härda', icon:'6',
+  intro:'Switchen fungerar – nu gör du den robust och säker. Det här är typiska förbättringar du gör i en befintlig konfiguration: oanvända portar, spanning tree-skydd, nytt VLAN utan avbrott och tidssynk.',
+  tasks:[
+   {t:'Lägg oanvända portar 21–24 i VLAN 999', c:e=>portsIn(e,range(21,24),999,true), s:{cisco:['configure terminal','interface range gi1/0/21-24','switchport mode access','switchport access vlan 999','description OANVAND'],aruba:['configure','vlan 999 untagged 21-24']}},
+   {t:'Stäng av port 21–24', c:e=>range(21,24).every(n=>e.ports[n].disabled), s:{cisco:['shutdown','exit'],aruba:['interface 21-24 disable']}},
+   {t:'Gör port 1–20 till ändportar (PortFast / admin-edge)', d:'Ändportar går direkt till forwarding i stället för att vänta ~30 s på spanning tree. Datorer får nätverk snabbare.',
+    c:e=>R20.every(n=>e.ports[n].edge), s:{cisco:['interface range gi1/0/1-20','spanning-tree portfast'],aruba:['spanning-tree 1-20 admin-edge-port']}},
+   {t:'Skydda port 1–20 mot inkopplade switchar (BPDU guard)', d:'Om någon kopplar in en switch på en ändport stängs porten i stället för att riskera en loop.',
+    c:e=>R20.every(n=>e.ports[n].bpdu), s:{cisco:['spanning-tree bpduguard enable','exit'],aruba:['spanning-tree 1-20 bpdu-protection']}},
+   {t:'Spanning tree aktivt och verifierat', d:{cisco:'Catalyst 9200 kör Rapid PVST+ från fabrik. Verifiera läget.',aruba:'Spanning tree är AV från fabrik på 2930F! Slå på det (MSTP/RSTP).'},
+    c:(e,d)=>d.vendor==='cisco' ? (d.stpMode==='rapid-pvst' && !!d.flags.shows.stp) : d.stp, s:{cisco:['spanning-tree mode rapid-pvst','do show spanning-tree summary'],aruba:['spanning-tree']}},
+   {t:'Nytt VLAN 40 KAMERA ut på upplänken – utan att ta bort de andra', d:{cisco:'VARNING: "switchport trunk allowed vlan 40" ERSÄTTER hela listan och klipper alla andra VLAN – klassiskt avbrott! Använd "add".',aruba:'På AOS-S lägger du bara till taggningen i det nya VLAN:et – de andra påverkas inte.'},
+    c:e=>vname(e,40,'KAMERA') && has(e.ports[UPLINK].tagged,[10,20,30,40,99]), s:{cisco:['vlan 40','name KAMERA','exit','interface gi1/1/1','switchport trunk allowed vlan add 40','exit'],aruba:['vlan 40 name "KAMERA"','vlan 40 tagged 25']}},
+   {t:'Synka tiden mot NTP-servern 192.168.99.1', d:'Rätt tid behövs för loggar och certifikat.',
+    c:e=>e.ntpOk && e.ntp.includes('192.168.99.1'), s:{cisco:['ntp server 192.168.99.1'],aruba:['sntp unicast','sntp server priority 1 192.168.99.1','timesync sntp']}},
+   {v:'cisco', t:'Dölj klartextlösenord i konfigurationen', d:'Krypterar lösenord av typ 0 till typ 7. Typ 7 är svagt men hindrar att någon läser lösenordet över axeln.',
+    c:(e,d)=>d.spe, s:{cisco:['service password-encryption']}},
+   {t:'Logga ut inaktiva sessioner efter 10 minuter', c:e=>e.idle, s:{cisco:['line vty 0 15','exec-timeout 10 0','exit'],aruba:['console idle-timeout 600']}},
+   {t:'Spara', c:e=>e.saved, s:{cisco:['end','write memory'],aruba:['write memory']}},
+  ]},
+{ id:'fel', title:'Felsökning', icon:'7', broken:true,
+  intro:'En kollega har ”förbättrat” switchen och nu klagar användarna. Ladda in den trasiga konfigurationen, ta reda på vad som är fel med show-kommandon och rätta det. Facit visar inte svaren direkt – försök själv först!',
+  tasks:[
+   {t:'Datorn på port 3 får en IP-adress i fel nät', d:'Den ska vara i PERSONAL. Vilket VLAN sitter porten i?',
+    c:(e,d)=>!!d.flags.broken && e.ports[3].untagged===10, s:{cisco:['show interfaces status','configure terminal','interface gi1/0/3','switchport access vlan 10','exit'],aruba:['show vlans ports 3 detail','vlan 10 untagged 3']}},
+   {t:'Gästdatorn på port 9 får ingen länk', d:'Kolla statusen på porten.',
+    c:(e,d)=>!!d.flags.broken && !e.ports[9].disabled, s:{cisco:['do show interfaces status','interface gi1/0/9','no shutdown','exit'],aruba:['show interfaces brief','interface 9 enable']}},
+   {t:'Skrivarna i VLAN 30 når inte servrarna bakom upplänken', d:'Vilka VLAN går på upplänken?',
+    c:(e,d)=>!!d.flags.broken && e.ports[UPLINK].tagged.includes(30), s:{cisco:['do show interfaces trunk','interface gi1/1/1','switchport trunk allowed vlan add 30','exit'],aruba:['show vlans ports 25 detail','vlan 30 tagged 25']}},
+   {t:'Switchen går inte att nå från andra nät', d:'Den svarar lokalt men inte från andra subnät. Vad pekar den på för gateway?',
+    c:(e,d)=>!!d.flags.broken && e.gw==='192.168.99.1', s:{cisco:['do show running-config | include gateway','ip default-gateway 192.168.99.1'],aruba:['show ip','ip default-gateway 192.168.99.1']}},
+   {t:'Spara den rättade konfigurationen', c:(e,d)=>!!d.flags.broken && e.saved && e.ports[3].untagged===10 && !e.ports[9].disabled && e.ports[UPLINK].tagged.includes(30) && e.gw==='192.168.99.1', s:{cisco:['end','write memory'],aruba:['write memory']}},
+  ]},
+{ id:'interop', title:'Cisco ↔ Aruba-trunk', icon:'8', both:true,
+  intro:'Cisco-switchen (Gi1/1/1) och Aruba-switchen (port 25) ska kopplas ihop med en trunk. Båda sidor måste vara överens om vilka VLAN som är taggade och vilket som är otaggat – annars hamnar trafik i fel VLAN eller försvinner. Växla mellan switcharna med knapparna ovanför terminalen.',
+  tasks:[
+   {t:'Cisco: Gi1/1/1 taggar VLAN 10, 20, 30 och 99', c:(e,d,all)=>has(all.cisco.ports[UPLINK].tagged,[10,20,30,99]), s:{cisco:['interface gi1/1/1','switchport mode trunk','switchport trunk allowed vlan 10,20,30,99']}},
+   {t:'Aruba: port 25 taggar VLAN 10, 20, 30 och 99', c:(e,d,all)=>has(all.aruba.ports[UPLINK].tagged,[10,20,30,99]), s:{aruba:['vlan 10 tagged 25','vlan 20 tagged 25','vlan 30 tagged 25','vlan 99 tagged 25']}},
+   {t:'Samma taggade VLAN på båda sidor', d:'Ett VLAN som bara finns på ena sidan kommer aldrig fram.', c:(e,d,all)=>compress(all.cisco.ports[UPLINK].tagged)===compress(all.aruba.ports[UPLINK].tagged) && all.cisco.ports[UPLINK].tagged.length>0, s:{cisco:['show interfaces trunk'],aruba:['show vlans ports 25 detail']}},
+   {t:'Samma otaggade (native) VLAN på båda sidor', d:'Cisco: native vlan. Aruba: den VLAN porten är untagged i. Olika native-VLAN gör att trafik läcker mellan VLAN. Säkrast: ingen otaggad trafik alls på någon sida.',
+    c:(e,d,all)=>all.cisco.ports[UPLINK].trunk && all.aruba.ports[UPLINK].trunk && all.cisco.ports[UPLINK].untagged===all.aruba.ports[UPLINK].untagged, s:{cisco:['switchport trunk allowed vlan 10,20,30,99   (VLAN 1 utanför listan)'],aruba:['vlan 1','no untagged 25','exit']}},
+   {t:'VLAN-namnen stämmer överens på båda switcharna', d:'Namnen följer inte med över trunken – de måste sättas på varje switch.',
+    c:(e,d,all)=>{ const ids=all.cisco.ports[UPLINK].tagged; return ids.length>0 && ids.every(id=>all.aruba.vlans[id]!==undefined && eqI(all.cisco.vlans[id],all.aruba.vlans[id])); }, s:{cisco:['show vlan brief'],aruba:['show vlans']}},
+   {t:'Management: Cisco 192.168.99.10 och Aruba 192.168.99.11 i VLAN 99', c:(e,d,all)=>all.cisco.mgmt.some(m=>m.vlan===99&&m.ip==='192.168.99.10'&&m.adminUp) && all.aruba.mgmt.some(m=>m.vlan===99&&m.ip==='192.168.99.11'), s:{cisco:['interface vlan 99','ip address 192.168.99.10 255.255.255.0','no shutdown'],aruba:['vlan 99 ip address 192.168.99.11/24']}},
+  ]},
+];
+const BROKEN = {
+  cisco:'configure terminal\ninterface gi1/0/3\n switchport access vlan 20\n exit\ninterface gi1/0/9\n shutdown\n exit\ninterface gi1/1/1\n switchport trunk allowed vlan 10,20,40,99\n exit\nip default-gateway 192.168.99.254\nend\nwrite memory',
+  aruba:'configure\nvlan 20 untagged 3\ninterface 9 disable\nno vlan 30 tagged 25\nip default-gateway 192.168.99.254\nwrite memory',
+};
+function labConfigFor(v){ const g=JSON.parse(JSON.stringify(GEN_DEFAULT)); g.host=LV[v].host; g.ip=LV[v].ip; return v==='cisco'?genCisco(g):genAruba(g); }
+function visibleTasks(L,v){ return L.tasks.filter(t=>!t.v || t.v===v || L.both); }
+function taskDone(t,dev,all){ try { return !!t.c(eff(dev),dev,all); } catch(err){ return false; } }
+
+if(typeof module!=='undefined') module.exports={LABS,BROKEN,labConfigFor,visibleTasks,taskDone,LV,fill};
