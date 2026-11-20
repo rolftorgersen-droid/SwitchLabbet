@@ -1,0 +1,7 @@
+{
+  "version": "1.0.0",
+  "url": "https://rolfit.se/program/switchlabbet/",
+  "notes": "Första versionen.\nSimulerad CLI för Cisco Catalyst 9200L (IOS-XE) och Aruba 2930F (AOS-S).\nÅtta labbar: grundkonfiguration, VLAN, accessportar, trunk/upplänk, management och SSH, förfina och härda, felsökning samt trunk mellan Cisco och Aruba.\nSkicka konfiguration rad för rad, hämta running-config för förfining, exempel på deltaändringar.\nKonfiggenerator för båda tillverkarna, fusklapp Cisco vs Aruba och guide.\nFramsteg och switchar sparas i webbläsaren.",
+  "page": "https://rolfit.se/program/switchlabbet/",
+  "date": "2026-11-20"
+}

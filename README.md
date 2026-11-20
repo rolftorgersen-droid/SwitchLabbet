@@ -28,6 +28,14 @@ python3 build.py
 Öppna sedan `dist/index.html` i webbläsaren. Versionen sätts i filen `VERSION` och visas i sidomenyn.
 
 ## Publicera på rolfit.se
-Testa först lokalt. Ladda sedan upp `dist/index.html` till t.ex. `rolfit.se/switchlabbet/index.html`. Filen innehåller allt (CSS, JavaScript, ikon) – ingen PHP eller databas behövs. Framsteg sparas i besökarens webbläsare (localStorage).
+Testa först lokalt (öppna `dist/index.html`). Publicera sedan från GitHub:
 
-GitHub Actions testar och bygger vid varje push. Den färdiga filen finns alltid i `dist/index.html` i repot.
+1. **Actions → Bygg och testa → Run workflow**, kryssa i **Publicera på rolfit.se** och klicka **Run workflow**.
+2. Bygget testar, bygger och laddar upp `index.html`, `version.json` och ikonen till `public_html/program/switchlabbet/` via FTPS.
+3. Kortet på https://rolfit.se/program/ läggs till eller uppdateras automatiskt (text i `deploy/card.json`).
+
+Sidan hamnar på **https://rolfit.se/program/switchlabbet/**.
+
+Kräver samma hemligheter som de andra programmen, inlagda i det här repot under *Settings → Secrets and variables → Actions*: `ROLFIT_FTP_HOST`, `ROLFIT_FTP_USER` och `ROLFIT_FTP_PASSWORD`. Vill du ha en annan mapp på servern, skapa variabeln `ROLFIT_FTP_DIR_SWITCHLABBET`.
+
+Vanliga push-byggen publicerar ingenting – bara test och bygge.

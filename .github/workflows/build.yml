@@ -5,6 +5,15 @@ on:
     branches: [ main ]
   pull_request:
   workflow_dispatch:
+    inputs:
+      publicera:
+        description: 'Publicera på rolfit.se (rolfit.se/program/switchlabbet/ + kort på programsidan)'
+        type: boolean
+        default: false
+
+concurrency:
+  group: bygg-${{ github.ref }}-${{ github.event_name }}
+  cancel-in-progress: ${{ github.event_name != 'workflow_dispatch' }}
 
 jobs:
   build:
@@ -17,16 +26,82 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+
       - name: Testa labbarna
         run: node tests/labs.test.js
-      - name: Bygg dist/index.html
+
+      - name: Bygg dist/
         run: python3 build.py
+
       - name: Kontrollera att dist är uppdaterad
-        run: git diff --exit-code dist/index.html || (echo "::warning::dist/index.html var inte ombyggd i commiten" )
+        run: git diff --exit-code dist/ || echo "::warning::dist/ var inte ombyggd i commiten – kör python3 build.py innan du committar."
+
+      # Publiceras bara när du kör bygget för hand (Actions → Bygg och testa → Run workflow) och kryssar i "Publicera".
+      - name: Publicera på rolfit.se
+        if: github.event_name == 'workflow_dispatch' && inputs.publicera
+        env:
+          # Samma hemligheter som i de andra programmen (Settings → Secrets and variables → Actions).
+          ROLFIT_FTP_HOST: ${{ secrets.ROLFIT_FTP_HOST || secrets.FTP_SERVER }}
+          ROLFIT_FTP_USER: ${{ secrets.ROLFIT_FTP_USER || secrets.FTP_USER }}
+          ROLFIT_FTP_PASSWORD: ${{ secrets.ROLFIT_FTP_PASSWORD || secrets.FTP_PASSWORD }}
+          # Mappen på servern (från FTP-inloggningens startmapp). Kan ändras med variabeln ROLFIT_FTP_DIR_SWITCHLABBET.
+          ROLFIT_FTP_DIR: ${{ vars.ROLFIT_FTP_DIR_SWITCHLABBET || 'public_html/program/switchlabbet' }}
+        run: |
+          set -u
+          summary() { echo -e "$1" >> "$GITHUB_STEP_SUMMARY"; }
+          if [ -z "${ROLFIT_FTP_HOST}" ] || [ -z "${ROLFIT_FTP_USER}" ] || [ -z "${ROLFIT_FTP_PASSWORD}" ]; then
+            msg="FTP-hemligheterna saknas i Switchlabbet-repot. Lägg in ROLFIT_FTP_HOST, ROLFIT_FTP_USER och ROLFIT_FTP_PASSWORD (samma värden som i de andra programmen) och kör igen."
+            echo "::error title=rolfit.se::$msg"; summary "## Inte uppladdat till rolfit.se\n\n$msg"; exit 1
+          fi
+          host=$(echo "$ROLFIT_FTP_HOST" | tr -d '[:space:]' | sed -E 's#^[A-Za-z][A-Za-z0-9+.-]*://##; s#.*@##; s#/.*##')
+          dir=$(echo "$ROLFIT_FTP_DIR" | tr '\\' '/' | sed -E 's#^/+##; s#/+$##')
+          if ! [[ "$host" =~ ^[A-Za-z0-9.-]+(:[0-9]+)?$ ]]; then
+            msg="ROLFIT_FTP_HOST ser inte ut som ett servernamn. Skriv bara servernamnet, t.ex. ftp.exempel.se."
+            echo "::error title=Fel i ROLFIT_FTP_HOST::$msg"; summary "## Uppladdningen misslyckades\n\n$msg"; exit 1
+          fi
+          explain() {
+            case $1 in
+              6) echo "FTP-servern hittades inte. Kontrollera ROLFIT_FTP_HOST.";;
+              7) echo "Kunde inte ansluta till FTP-servern.";;
+              9) echo "Servern nekade åtkomst till mappen '$dir'. Prova variabeln ROLFIT_FTP_DIR_SWITCHLABBET = program/switchlabbet.";;
+              25) echo "Uppladdningen nekades. Kontrollera att FTP-kontot får skriva i '$dir'.";;
+              28) echo "Tidsgränsen gick ut mot FTP-servern.";;
+              67) echo "Inloggningen misslyckades. Kontrollera ROLFIT_FTP_USER och ROLFIT_FTP_PASSWORD.";;
+              *) echo "curl avslutades med kod $1.";;
+            esac
+          }
+          ftp() { curl --fail --silent --show-error --ssl-reqd --ftp-pasv --connect-timeout 30 --retry 2 --user "${ROLFIT_FTP_USER// /}:${ROLFIT_FTP_PASSWORD}" "$@"; }
+          echo "Mapp på servern: $dir"
+          # Sidan först, versionsfilen sist.
+          for f in dist/switchlabbet-icon.png dist/index.html dist/version.json; do
+            echo "Laddar upp $(basename $f)"
+            code=0; err=$(ftp --ftp-create-dirs -T "$f" "ftp://$host/$dir/" 2>&1) || code=$?
+            if [ $code -ne 0 ]; then
+              msg=$(explain $code)
+              echo "::error title=Uppladdning till rolfit.se misslyckades::$msg ($err)"; summary "## Uppladdningen misslyckades\n\n**$msg**\n\n\`$err\`"; exit 1
+            fi
+          done
+          v=$(cat VERSION)
+          echo "Publicerat: https://rolfit.se/program/switchlabbet/"
+          summary "Publicerad: Switchlabbet $v – https://rolfit.se/program/switchlabbet/"
+
+          # Kortet på rolfit.se/program/ (samma skript som i de andra programmen, text i deploy/card.json).
+          parent="${dir%/*}"
+          if ftp "ftp://$host/$parent/index.html" -o programsida-index.html; then
+            result=$(python3 deploy/program_card.py programsida-index.html | tail -1)
+            if [ "$result" = "changed" ]; then
+              if ftp -T programsida-index.html "ftp://$host/$parent/index.html"; then
+                echo "Kortet på https://rolfit.se/program/ är uppdaterat."; summary "Kortet för Switchlabbet finns på https://rolfit.se/program/"
+              else echo "::warning title=Programsidan::Uppladdningen av programsidan misslyckades."; fi
+            else echo "Kortet på https://rolfit.se/program/ är redan aktuellt."; fi
+          else
+            echo "::warning title=Programsidan::Kunde inte hämta $parent/index.html – kortet på rolfit.se/program/ uppdaterades inte."
+          fi
+
       - name: Ladda upp byggd fil (valfritt)
         uses: actions/upload-artifact@v4
-        continue-on-error: true
+        continue-on-error: true   # full lagringskvot ska inte räknas som misslyckat bygge
         with:
-          retention-days: 7
           name: Switchlabbet-dist
-          path: dist/index.html
+          path: dist/
+          retention-days: 3
