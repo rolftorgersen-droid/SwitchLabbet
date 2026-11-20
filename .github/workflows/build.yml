@@ -23,7 +23,10 @@ jobs:
         run: python3 build.py
       - name: Kontrollera att dist är uppdaterad
         run: git diff --exit-code dist/index.html || (echo "::warning::dist/index.html var inte ombyggd i commiten" )
-      - uses: actions/upload-artifact@v4
+      - name: Ladda upp byggd fil (valfritt)
+        uses: actions/upload-artifact@v4
+        continue-on-error: true
         with:
+          retention-days: 7
           name: Switchlabbet-dist
           path: dist/index.html

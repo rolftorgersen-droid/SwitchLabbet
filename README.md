@@ -30,4 +30,4 @@ python3 build.py
 ## Publicera på rolfit.se
 Testa först lokalt. Ladda sedan upp `dist/index.html` till t.ex. `rolfit.se/switchlabbet/index.html`. Filen innehåller allt (CSS, JavaScript, ikon) – ingen PHP eller databas behövs. Framsteg sparas i besökarens webbläsare (localStorage).
 
-GitHub Actions bygger och testar vid varje push och lägger den byggda filen som artefakt (*Switchlabbet-dist*).
+GitHub Actions testar och bygger vid varje push. Den färdiga filen finns alltid i `dist/index.html` i repot.
