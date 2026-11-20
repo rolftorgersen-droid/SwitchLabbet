@@ -117,7 +117,7 @@ function route(){
   if(m && LABS[+m[1]-1]){ view='lab'; labIdx=+m[1]-1; $('#v-lab').classList.add('show'); renderLab(); placeTerm('#labTermSlot'); }
   else { if(!VIEWS.includes(h)) h='start'; view=h; $('#v-'+h).classList.add('show');
     if(h==='start') renderStart(); if(h==='sandlada'){ renderSandbox(); placeTerm('#sandTermSlot'); } if(h==='skicka'){ renderSend(); placeTerm('#sendTermSlot'); } if(h==='generator') renderGen(); }
-  $$('nav.side a').forEach(a=>a.classList.toggle('active',a.getAttribute('href')==='#'+(view==='lab'?'labb-'+(labIdx+1):view)));
+  $$('nav.side a:not(.back)').forEach(a=>a.classList.toggle('active',a.getAttribute('href')==='#'+(view==='lab'?'labb-'+(labIdx+1):view)));
   window.scrollTo(0,0);
 }
 function placeTerm(sel){ const slot=$(sel); if(slot && $('#termCard').parentElement!==slot) slot.appendChild($('#termCard')); renderTerm(); renderPorts(); }

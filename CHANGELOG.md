@@ -1,5 +1,8 @@
 # Ändringslogg
 
+## 1.0.1 – 2026-11-20
+- Länk tillbaka till programsidan på rolfit.se i sidomenyn.
+
 ## 1.0.0 – 2026-11-20
 - Första versionen.
 - Simulerad CLI för Cisco Catalyst 9200L (IOS-XE) och Aruba 2930F (AOS-S).
