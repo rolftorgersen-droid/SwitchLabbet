@@ -1,7 +1,7 @@
 {
-  "version": "1.1.1",
+  "version": "1.1.2",
   "url": "https://rolfit.se/program/switchlabbet/",
-  "notes": "Programsidan rolfit.se/program/ delas upp i Onlineprogram och Nedladdningsbara program; Switchlabbet ligger under Onlineprogram.\nCopyright-rad (© 2026 Torgersen) i sidomenyn.",
+  "notes": "Switchlabbet ligger nu under Online på rolfit.se. Länken i sidomenyn heter ”Allt online” och går till rolfit.se/online/.\nPubliceringen ändrar inte längre programsidan rolfit.se/program/. Den sidan och Online-sidan sköts av repot rolfit.",
   "page": "https://rolfit.se/program/switchlabbet/",
-  "date": "2026-11-20"
+  "date": "2026-11-21"
 }

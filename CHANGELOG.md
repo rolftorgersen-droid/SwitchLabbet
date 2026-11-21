@@ -1,5 +1,9 @@
 # Ändringslogg
 
+## 1.1.2 – 2026-11-21
+- Switchlabbet ligger nu under Online på rolfit.se. Länken i sidomenyn heter ”Allt online” och går till rolfit.se/online/.
+- Publiceringen ändrar inte längre programsidan rolfit.se/program/. Den sidan och Online-sidan sköts av repot rolfit.
+
 ## 1.1.1 – 2026-11-20
 - Programsidan rolfit.se/program/ delas upp i Onlineprogram och Nedladdningsbara program; Switchlabbet ligger under Onlineprogram.
 - Copyright-rad (© 2026 Torgersen) i sidomenyn.

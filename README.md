@@ -32,7 +32,7 @@ Testa först lokalt (öppna `dist/index.html`). Publicera sedan från GitHub:
 
 1. **Actions → Bygg och testa → Run workflow**, kryssa i **Publicera på rolfit.se** och klicka **Run workflow**.
 2. Bygget testar, bygger och laddar upp `index.html`, `version.json` och ikonen till `public_html/program/switchlabbet/` via FTPS.
-3. Kortet på https://rolfit.se/program/ läggs till eller uppdateras automatiskt (text i `deploy/card.json`).
+3. Kortet på https://rolfit.se/online/ sköts i repot [rolfit](https://github.com/rolftorgersen-droid/rolfit) och ändras inte härifrån.
 
 Sidan hamnar på **https://rolfit.se/program/switchlabbet/**.
 
