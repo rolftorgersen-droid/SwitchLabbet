@@ -1,7 +1,7 @@
 {
-  "version": "1.1.2",
+  "version": "1.1.3",
   "url": "https://rolfit.se/program/switchlabbet/",
-  "notes": "Switchlabbet ligger nu under Online på rolfit.se. Länken i sidomenyn heter ”Allt online” och går till rolfit.se/online/.\nPubliceringen ändrar inte längre programsidan rolfit.se/program/. Den sidan och Online-sidan sköts av repot rolfit.",
+  "notes": "RolfITs gemensamma toppmeny visas överst (Online › Lär dig › Switchlabbet, plus Online · Program · Säg hej). Den egna länken i sidomenyn är borttagen.",
   "page": "https://rolfit.se/program/switchlabbet/",
   "date": "2026-11-21"
 }

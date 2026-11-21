@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Switchlabbet – lär dig Cisco och Aruba</title>
-<meta name="version" content="1.1.2">
+<meta name="version" content="1.1.3">
 <meta name="description" content="Interaktivt switchlabb: lär dig grundkonfiguration, VLAN, trunkar och härdning på Cisco IOS-XE och Aruba 2930F direkt i webbläsaren.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='4' y='16' width='56' height='32' rx='7' fill='%233fb8af'/%3E%3Cg fill='%230d1218'%3E%3Crect x='11' y='24' width='7' height='6' rx='1'/%3E%3Crect x='21' y='24' width='7' height='6' rx='1'/%3E%3Crect x='31' y='24' width='7' height='6' rx='1'/%3E%3Crect x='11' y='34' width='7' height='6' rx='1'/%3E%3Crect x='21' y='34' width='7' height='6' rx='1'/%3E%3Crect x='31' y='34' width='7' height='6' rx='1'/%3E%3Crect x='44' y='24' width='9' height='16' rx='1.5'/%3E%3C/g%3E%3C/svg%3E">
 <style>
@@ -186,8 +186,6 @@ input:focus,textarea:focus,select:focus{outline:2px solid #2f6f6a;border-color:#
 .tline input,.tline input[type=text],.tline input[type=password]{background:transparent!important;border:0!important;outline:0!important;padding:0!important;border-radius:0!important;width:auto;flex:1;font:inherit}
 nav.side .foot a{display:inline;padding:0;margin:0;color:var(--acc)}
 nav.side .foot a:hover{background:none}
-nav.side a.back{color:var(--muted);font-size:13px;margin-bottom:6px;border:1px solid var(--line)}
-nav.side a.back:hover{color:var(--text);border-color:#3a5068}
 .pt.sm{width:22px;height:21px;font-size:9.5px}
 .chassis{background:linear-gradient(#26303c,#1a222c);border:1px solid #394657;border-radius:10px;padding:8px;display:flex;flex-direction:column;gap:6px}
 .chassis-h{font-size:12px;color:#c9d4df;padding:0 2px 2px}
@@ -203,15 +201,16 @@ nav.side a.back:hover{color:var(--text);border-color:#3a5068}
 .slot-h select{flex:0 1 auto;min-width:0;text-overflow:ellipsis}
 
 </style>
+<link rel="stylesheet" href="/assets/rolfit-bar.css?v=1">
+<script src="/assets/rolfit-bar.js?v=1" defer></script>
 </head>
 <body>
 <div class="app">
 <nav class="side">
   <div class="brand">
     <svg viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="lg" x1="0" x2="1" y1="0" y2="1"><stop offset="0" stop-color="#3fb8af"/><stop offset="1" stop-color="#4c8dff"/></linearGradient></defs><rect x="3" y="14" width="58" height="36" rx="9" fill="url(#lg)"/><g fill="#0d1218"><rect x="10" y="23" width="7" height="6" rx="1.2"/><rect x="20" y="23" width="7" height="6" rx="1.2"/><rect x="30" y="23" width="7" height="6" rx="1.2"/><rect x="10" y="34" width="7" height="6" rx="1.2"/><rect x="20" y="34" width="7" height="6" rx="1.2"/><rect x="30" y="34" width="7" height="6" rx="1.2"/><rect x="43" y="23" width="11" height="17" rx="2"/></g><circle cx="48.5" cy="31.5" r="2.4" fill="#7ee0a1"/></svg>
-    <div><b>Switchlabbet</b><small>Cisco &amp; Aruba · v1.1.2</small></div>
+    <div><b>Switchlabbet</b><small>Cisco &amp; Aruba · v1.1.3</small></div>
   </div>
-  <a class="back" href="https://rolfit.se/online/" target="_top"><span class="ic">←</span>Allt online</a>
   <a href="#start"><span class="ic">⌂</span>Start</a>
   <div class="sec">Labbar</div>
   <div id="navLabs" style="display:contents"></div>
@@ -221,7 +220,7 @@ nav.side a.back:hover{color:var(--text);border-color:#3a5068}
   <a href="#generator"><span class="ic">⚙</span>Konfiggenerator</a>
   <a href="#jamfor"><span class="ic">⇄</span>Cisco vs Aruba</a>
   <a href="#guide"><span class="ic">?</span>Guide</a>
-  <div class="foot">© 2026 Torgersen · RolfIT · <a href="https://rolfit.se">rolfit.se</a><br>Switchlabbet version 1.1.2<br>Simulator – inga riktiga switchar påverkas.</div>
+  <div class="foot">© 2026 Torgersen · RolfIT · <a href="https://rolfit.se">rolfit.se</a><br>Switchlabbet version 1.1.3<br>Simulator – inga riktiga switchar påverkas.</div>
 </nav>
 <main>
 

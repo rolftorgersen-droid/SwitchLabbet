@@ -1,5 +1,8 @@
 # Ändringslogg
 
+## 1.1.3 – 2026-11-21
+- RolfITs gemensamma toppmeny visas överst (Online › Lär dig › Switchlabbet, plus Online · Program · Säg hej). Den egna länken i sidomenyn är borttagen.
+
 ## 1.1.2 – 2026-11-21
 - Switchlabbet ligger nu under Online på rolfit.se. Länken i sidomenyn heter ”Allt online” och går till rolfit.se/online/.
 - Publiceringen ändrar inte längre programsidan rolfit.se/program/. Den sidan och Online-sidan sköts av repot rolfit.

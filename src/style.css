@@ -176,8 +176,6 @@ input:focus,textarea:focus,select:focus{outline:2px solid #2f6f6a;border-color:#
 .tline input,.tline input[type=text],.tline input[type=password]{background:transparent!important;border:0!important;outline:0!important;padding:0!important;border-radius:0!important;width:auto;flex:1;font:inherit}
 nav.side .foot a{display:inline;padding:0;margin:0;color:var(--acc)}
 nav.side .foot a:hover{background:none}
-nav.side a.back{color:var(--muted);font-size:13px;margin-bottom:6px;border:1px solid var(--line)}
-nav.side a.back:hover{color:var(--text);border-color:#3a5068}
 .pt.sm{width:22px;height:21px;font-size:9.5px}
 .chassis{background:linear-gradient(#26303c,#1a222c);border:1px solid #394657;border-radius:10px;padding:8px;display:flex;flex-direction:column;gap:6px}
 .chassis-h{font-size:12px;color:#c9d4df;padding:0 2px 2px}
