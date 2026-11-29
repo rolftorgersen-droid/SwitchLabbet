@@ -1,15 +1,11 @@
 name: Bygg och testa
 
 on:
+  # Bygger bara vid släpp, för att spara Actions-minuter: en commit på main med [släpp] i meddelandet
+  # (eller manuell körning under Actions → Run workflow). Vanliga ändringar testas i Visual Studio först.
   push:
     branches: [ main ]
-  pull_request:
   workflow_dispatch:
-    inputs:
-      publicera:
-        description: 'Publicera på rolfit.se (rolfit.se/program/switchlabbet/)'
-        type: boolean
-        default: false
 
 concurrency:
   group: bygg-${{ github.ref }}-${{ github.event_name }}
@@ -17,6 +13,7 @@ concurrency:
 
 jobs:
   build:
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[släpp]')
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
