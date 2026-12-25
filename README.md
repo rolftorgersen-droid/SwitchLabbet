@@ -31,7 +31,7 @@ python3 build.py
 ## Släppa en ny version
 1. Höj `VERSION` och skriv ett nytt avsnitt överst i `CHANGELOG.md`. Kör `python3 build.py` så att `dist/` följer med.
 2. Testa genom att öppna `dist/index.html` i webbläsaren.
-3. Gör en commit på `main` med `[släpp]` i meddelandet. GitHub Actions testar, bygger och laddar upp till **https://rolfit.se/program/switchlabbet/**. Andra commits bygger ingenting.
+3. Gör en commit på `main` med `[släpp]` i meddelandet. GitHub Actions testar, bygger och laddar upp till **https://rolfit.se/program/switchlabbet/**. Andra commits kontrolleras bara.
 
 Kräver hemligheterna `ROLFIT_FTP_HOST`, `ROLFIT_FTP_USER` och `ROLFIT_FTP_PASSWORD` under *Settings → Secrets and variables → Actions*. Vill du ha en annan mapp på servern, skapa variabeln `ROLFIT_FTP_DIR_SWITCHLABBET`.
 

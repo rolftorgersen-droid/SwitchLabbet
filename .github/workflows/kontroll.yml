@@ -1,0 +1,32 @@
+name: Kontroll
+
+# Kontrollerar varje ändring, så att fel hittas innan Rolf hämtar den. Inget publiceras härifrån – det gör bygget vid [släpp].
+# Repot är publikt, så minuterna är gratis. Blir det privat igen: ta bort den här filen.
+on:
+  push:
+    branches: [ '**' ]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: kontroll-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  kontroll:
+    # Vid släpp gör det riktiga bygget samma kontroll
+    if: github.event_name == 'pull_request' || !contains(github.event.head_commit.message, '[släpp]')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Testa labbarna
+        run: node tests/labs.test.js
+      - name: Bygg dist/
+        run: python3 build.py
+      - name: Kontrollera att dist/ är med i ändringen
+        run: git diff --exit-code --stat dist/index.html
