@@ -41,12 +41,12 @@
     <div class="row" style="margin-top:14px"><a class="btn" href="#labb-1">Börja med labb 1</a><a class="btn sec" href="#sandlada">Fri träning</a><a class="btn sec" href="#jamfor">Fusklapp Cisco vs Aruba</a></div>
   </div>
   <div class="grid g3">
-    <div class="card feat"><b>1. Labba steg för steg</b><span class="muted">Elva labbar: grundkonfig, VLAN, accessportar, trunk, management och SSH, härdning, felsökning, trunk mellan Cisco och Aruba – och på core-switcharna moduler, nedlänkar och routing mellan VLAN.</span></div>
+    <div class="card feat"><b>1. Labba steg för steg</b><span class="muted">Tolv labbar: grundkonfig, VLAN, accessportar, trunk, management och SSH, härdning, felsökning, trunk mellan Cisco och Aruba, länkaggregering (LACP) – och på core-switcharna moduler, nedlänkar och routing mellan VLAN.</span></div>
     <div class="card feat"><b>2. Skicka hela konfigurationer</b><span class="muted">Klistra in en färdig konfiguration som i PuTTY och se den köras rad för rad – eller bygg en med generatorn.</span></div>
     <div class="card feat"><b>3. Förfina det som finns</b><span class="muted">Hämta running-config, gör bara de ändringar som behövs, verifiera och spara. Precis som i drift.</span></div>
   </div>
   <h2>Labbar</h2>
-  <p class="muted">Varje labb kan göras på både Cisco och Aruba. Labb 9–11 görs på core-switcharna, där du också sätter i moduler i chassit. Framstegen sparas i din webbläsare.</p>
+  <p class="muted">Varje labb kan göras på både Cisco och Aruba. Labb 10–12 görs på core-switcharna, där du också sätter i moduler i chassit. Framstegen sparas i din webbläsare.</p>
   <div class="grid g3" id="labCards"></div>
 </section>
 
@@ -58,7 +58,7 @@
   <div class="lab-grid">
     <div>
       <h1>Fri träning</h1>
-      <p class="lead">Här finns inga uppgifter – testa vad du vill. Det är samma två switchar som i labbarna, så allt du gör här syns även där.</p>
+      <p class="lead">Här finns inga uppgifter – testa vad du vill. Det är samma fyra switchar som i labbarna – två accessswitchar och två core-switchar – så allt du gör här syns även där. Växla med knapparna ovanför terminalen.</p>
       <h3>Prova till exempel</h3>
       <div class="chips" id="sandChips"></div>
       <div class="card">
@@ -170,8 +170,11 @@ interface 1/1/49
 </main>
 </div>
 
+<div class="pane-tabs" id="paneTabs"><button data-pane="text" class="on" id="paneText">Uppgifter</button><button data-pane="term">&gt;_ Terminal</button></div>
+
 <div style="display:none">
 <div class="term-card" id="termCard">
+  <div class="pane-task" id="paneTask"></div>
   <div class="term-head">
     <div class="seg" id="vendorSeg"><button data-v="cisco">Cisco</button><button data-v="aruba">Aruba</button></div>
     <span class="term-model" id="termModel"></span><span class="spacer"></span>

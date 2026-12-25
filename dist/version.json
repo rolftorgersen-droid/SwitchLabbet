@@ -1,7 +1,7 @@
 {
-  "version": "1.1.3",
+  "version": "1.2.0",
   "url": "https://rolfit.se/program/switchlabbet/",
-  "notes": "RolfITs gemensamma toppmeny visas överst (Online › Lär dig › Switchlabbet, plus Online · Program · Säg hej). Den egna länken i sidomenyn är borttagen.",
+  "notes": "**Nytt**: Labb 9 – länkaggregering (LACP). Slå ihop två kablar till en länk, dra ur den ena och se att trafiken fortsätter. Core-labbarna är nu 10–12.\n**Nytt**: Fler kommandon på både Cisco och Aruba: MAC-tabell, grannar (CDP och LLDP), ARP, logg, länkgrupper, portsäkerhet, röst-VLAN, DHCP-skydd, loopskydd och felräknare.\n**Förbättrat**: I mobilen växlar du mellan uppgifterna och terminalen med två knappar längst ned. Uppgiften du håller på med syns ovanför terminalen.\n**Förbättrat**: Ett meddelande visas när en uppgift blir klar, och fusklappen har fått de nya kommandona.\n**Rättat**: Fri träning säger rätt antal switchar.\n**Nytt**: Öppen källkod med MIT-licens.",
   "page": "https://rolfit.se/program/switchlabbet/",
-  "date": "2026-11-21"
+  "date": "2026-12-25"
 }

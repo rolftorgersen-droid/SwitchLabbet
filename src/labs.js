@@ -1,7 +1,7 @@
 /* ===================== Labbar ===================== */
 const LV = {
-  cisco:{host:'SW-KONTOR-01',ip:'192.168.99.10',up:'Gi1/1/1',upl:'gi1/1/1',show:'show vlan brief'},
-  aruba:{host:'SW-KONTOR-02',ip:'192.168.99.11',up:'port 25',upl:'25',show:'show vlans'},
+  cisco:{host:'SW-KONTOR-01',ip:'192.168.99.10',up:'Gi1/1/1',up2:'Gi1/1/2',upl:'gi1/1/1',show:'show vlan brief'},
+  aruba:{host:'SW-KONTOR-02',ip:'192.168.99.11',up:'port 25',up2:'port 26',upl:'25',show:'show vlans'},
   ciscoCore:{host:'CORE-01',slot10g:'slot 2',card10g:'C9400-LC-24XS (24x 10G SFP+)',dl:'Te2/0/1–4'},
   arubaCore:{host:'CORE-02',slot10g:'slot B',card10g:'8p 10GbE SFP+ v3 zl2',dl:'B1–B4'},
 };
@@ -128,7 +128,23 @@ const LABS = [
     c:(e,d,all)=>{ const ids=all.cisco.ports[UPLINK].tagged; return ids.length>0 && ids.every(id=>all.aruba.vlans[id]!==undefined && eqI(all.cisco.vlans[id],all.aruba.vlans[id])); }, s:{cisco:['show vlan brief'],aruba:['show vlans']}},
    {t:'Management: Cisco 192.168.99.10 och Aruba 192.168.99.11 i VLAN 99', c:(e,d,all)=>all.cisco.mgmt.some(m=>m.vlan===99&&m.ip==='192.168.99.10'&&m.adminUp) && all.aruba.mgmt.some(m=>m.vlan===99&&m.ip==='192.168.99.11'), s:{cisco:['interface vlan 99','ip address 192.168.99.10 255.255.255.0','no shutdown'],aruba:['vlan 99 ip address 192.168.99.11/24']}},
   ]},
-{ id:'chassi', title:'Core: chassi och moduler', icon:'9', devices:['ciscoCore','arubaCore'],
+{ id:'lacp', title:'Länkaggregering (LACP)', icon:'9', devices:['cisco','aruba'], base:true,
+  intro:'Två kablar går till core-switchen: {up} och {up2}. Utan länkaggregering måste spanning tree stänga den ena, annars blir det en loop. Med LACP slås de ihop till en enda logisk länk med dubbel kapacitet – och går en kabel sönder fortsätter trafiken i den andra. Cisco kallar det EtherChannel (Port-channel), Aruba kallar det trunk (Trk1).',
+  tasks:[
+   {t:'Ta reda på vad som sitter i andra änden av kablarna', d:{cisco:'CDP är på från fabrik på Cisco. Båda kablarna ska gå till samma switch.',aruba:'Aruba använder LLDP, som är på från fabrik. Båda kablarna ska gå till samma switch.'},
+    c:(e,d)=>!!d.flags.shows.nei, s:{cisco:['enable','show cdp neighbors'],aruba:['show lldp info remote-device']}},
+   {t:'Slå ihop {up} och {up2} till en länk med LACP', d:{cisco:'active betyder att switchen själv startar LACP. Kommer ett meddelande om att den andra porten är "suspended"? Då har portarna olika VLAN-inställningar – det rättar du i nästa uppgift.',aruba:'Obs! Portarna lämnar sina VLAN när de blir Trk1, så upplänken slutar fungera tills du har taggat Trk1. Gör därför alltid detta via konsolkabeln eller i ett servicefönster.'},
+    c:e=>!!e.lag[1] && e.lag[1].lacp && has(e.lag[1].ports,[25,26]), s:{cisco:['configure terminal','interface range gi1/1/1-2','channel-group 1 mode active','exit'],aruba:['configure','trunk 25-26 trk1 lacp']}},
+   {t:'Låt länkgruppen bära VLAN 10, 20, 30, 40 och 99 taggat', d:{cisco:'Från och med nu ändrar du bara på Port-channel 1. Inställningarna kopieras till båda portarna.',aruba:'Från och med nu använder du trk1 i stället för portnumren.'},
+    c:e=>!!e.lag[1] && e.lag[1].up.length>0 && has(e.ports[9001].tagged,[10,20,30,40,99]), s:{cisco:['interface port-channel 1','switchport mode trunk','switchport trunk allowed vlan 10,20,30,40,99'],aruba:['vlan 10 tagged trk1','vlan 20 tagged trk1','vlan 30 tagged trk1','vlan 40 tagged trk1','vlan 99 tagged trk1']}},
+   {t:'Ingen otaggad VLAN 1-trafik på länkgruppen', c:e=>!!e.lag[1] && e.ports[9001].untagged==null && e.ports[9001].tagged.length>0, s:{cisco:['switchport trunk allowed vlan 10,20,30,40,99','exit'],aruba:['vlan 1','no untagged trk1','exit']}},
+   {t:'Kontrollera att båda kablarna är med', d:{cisco:'Po1(SU) betyder att länkgruppen används. Båda portarna ska ha (P) – bundled. (s) är suspended och (D) är nere.',aruba:'Båda portarna ska vara Up och ha en partner i show lacp.'},
+    c:(e,d)=>!!d.flags.shows.lag && !!e.lag[1] && e.lag[1].ports.length>1, s:{cisco:['do show etherchannel summary'],aruba:['show trunks','show lacp']}},
+   {t:'Låtsas att en kabel går av: stäng {up} och pinga 192.168.99.1', d:'Pingen ska fungera trots att bara en kabel är kvar. Det är hela poängen med länkaggregering. (Pingen kräver att management från labb 5 är klar.)',
+    c:(e,d)=>!!d.flags.pingLag, s:{cisco:['interface gi1/1/1','shutdown','do ping 192.168.99.1'],aruba:['interface 25 disable','ping 192.168.99.1']}},
+   {t:'Slå på porten igen och spara', c:(e,d)=>!!d.flags.pingLag && !!e.lag[1] && e.lag[1].up.length>1 && e.saved, s:{cisco:['no shutdown','end','write memory'],aruba:['interface 25 enable','write memory']}},
+  ]},
+{ id:'chassi', title:'Core: chassi och moduler', icon:'10', devices:['ciscoCore','arubaCore'],
   intro:'En core-switch är modulär: ett chassi med platser (slots) där man skjuter in kort med portar. Under terminalen ser du chassit – välj en modul i listan vid en slot för att sätta i eller ta ur den. Portnamnen bygger på sloten: på Cisco betyder Te2/0/1 slot 2, port 1, och på Aruba betyder B1 slot B, port 1.',
   tasks:[
    {t:'Ge switchen namnet {host}', c:(e,d)=>eqI(e.hostname,fill('{host}',d.vendor==='cisco'?'ciscoCore':'arubaCore')), s:{ciscoCore:['enable','configure terminal','hostname CORE-01'],arubaCore:['configure','hostname "CORE-02"']}},
@@ -143,7 +159,7 @@ const LABS = [
    {t:'Titta på portarna på det nya kortet', d:'Port 1–4 på 10G-kortet har redan länk – där sitter accessswitcharna.',
     c:(e,d)=>!!d.flags.shows.status, s:{ciscoCore:['do show interfaces status | include Te2'],arubaCore:['show interfaces brief']}},
   ]},
-{ id:'nedlank', title:'Core: VLAN och nedlänkar', icon:'10', devices:['ciscoCore','arubaCore'],
+{ id:'nedlank', title:'Core: VLAN och nedlänkar', icon:'11', devices:['ciscoCore','arubaCore'],
   intro:'Core-switchen samlar ihop alla accessswitchar. Varje accessswitch ansluts till en 10G-port med en trunk – en nedlänk – som bär alla VLAN. Port {dl} går till fyra accessswitchar. Kräver 10G-kortet från förra labben.',
   tasks:[
    {t:'Skapa VLAN 10 PERSONAL, 20 GAST, 30 SKRIVARE och 99 MGMT', d:'Samma VLAN-nummer och namn som på accessswitcharna – annars kommer trafiken inte fram.',
@@ -158,8 +174,8 @@ const LABS = [
     s:{ciscoCore:['description TILL-ACCESS','exit'],arubaCore:['interface B1-B4 name "TILL-ACCESS"']}},
    {t:'Verifiera trunkarna', c:(e,d)=>!!d.flags.shows.trunk, s:{ciscoCore:['do show interfaces trunk'],arubaCore:['show vlans ports B1-B4 detail']}},
   ]},
-{ id:'routing', title:'Core: routing mellan VLAN', icon:'11', devices:['ciscoCore','arubaCore'],
-  intro:'Datorer i olika VLAN kan inte nå varandra utan en router. Core-switchen är en lager 3-switch: ge varje VLAN en IP-adress – den blir standardgateway för datorerna i det VLAN:et – och slå på routing. Accessswitcharna i labb 1–8 pekar på 192.168.99.1, och den adressen sätter du här.',
+{ id:'routing', title:'Core: routing mellan VLAN', icon:'12', devices:['ciscoCore','arubaCore'],
+  intro:'Datorer i olika VLAN kan inte nå varandra utan en router. Core-switchen är en lager 3-switch: ge varje VLAN en IP-adress – den blir standardgateway för datorerna i det VLAN:et – och slå på routing. Accessswitcharna i labb 1–9 pekar på 192.168.99.1, och den adressen sätter du här.',
   tasks:[
    {t:'Gateway-adress .1 i VLAN 10, 20, 30 och 99', d:{ciscoCore:'En SVI (interface vlan) per VLAN, t.ex. 192.168.10.1/24 i VLAN 10.',arubaCore:'Sätt IP-adressen direkt på varje VLAN, t.ex. 192.168.10.1/24 i VLAN 10.'},
     c:e=>[10,20,30,99].every(v=>e.mgmt.some(m=>m.vlan===v && m.ip==='192.168.'+v+'.1' && m.mask==='255.255.255.0' && m.adminUp)),

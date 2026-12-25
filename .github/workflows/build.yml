@@ -2,7 +2,7 @@ name: Bygg och testa
 
 on:
   # Bygger bara vid släpp, för att spara Actions-minuter: en commit på main med [släpp] i meddelandet
-  # (eller manuell körning under Actions → Run workflow). Vanliga ändringar testas i Visual Studio först.
+  # (eller manuell körning under Actions → Run workflow). Vanliga ändringar testas i webbläsaren först (öppna dist/index.html).
   push:
     branches: [ main ]
   workflow_dispatch:
@@ -33,9 +33,9 @@ jobs:
       - name: Kontrollera att dist är uppdaterad
         run: git diff --exit-code dist/ || echo "::warning::dist/ var inte ombyggd i commiten – kör python3 build.py innan du committar."
 
-      # Publiceras bara när du kör bygget för hand (Actions → Bygg och testa → Run workflow) och kryssar i "Publicera".
+      # Jobbet körs bara vid släpp ([släpp] i meddelandet) eller för hand, och publicerar då från main.
       - name: Publicera på rolfit.se
-        if: github.event_name == 'workflow_dispatch' && inputs.publicera
+        if: github.ref == 'refs/heads/main'
         env:
           # Samma hemligheter som i de andra programmen (Settings → Secrets and variables → Actions).
           ROLFIT_FTP_HOST: ${{ secrets.ROLFIT_FTP_HOST || secrets.FTP_SERVER }}

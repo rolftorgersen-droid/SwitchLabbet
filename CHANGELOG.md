@@ -1,5 +1,13 @@
 # Ändringslogg
 
+## 1.2.0 – 2026-12-25
+- **Nytt**: Labb 9 – länkaggregering (LACP). Slå ihop två kablar till en länk, dra ur den ena och se att trafiken fortsätter. Core-labbarna är nu 10–12.
+- **Nytt**: Fler kommandon på både Cisco och Aruba: MAC-tabell, grannar (CDP och LLDP), ARP, logg, länkgrupper, portsäkerhet, röst-VLAN, DHCP-skydd, loopskydd och felräknare.
+- **Förbättrat**: I mobilen växlar du mellan uppgifterna och terminalen med två knappar längst ned. Uppgiften du håller på med syns ovanför terminalen.
+- **Förbättrat**: Ett meddelande visas när en uppgift blir klar, och fusklappen har fått de nya kommandona.
+- **Rättat**: Fri träning säger rätt antal switchar.
+- **Nytt**: Öppen källkod med MIT-licens.
+
 ## 1.1.3 – 2026-11-21
 - RolfITs gemensamma toppmeny visas överst (Online › Lär dig › Switchlabbet, plus Online · Program · Säg hej). Den egna länken i sidomenyn är borttagen.
 

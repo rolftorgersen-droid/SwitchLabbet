@@ -189,3 +189,26 @@ nav.side .foot a:hover{background:none}
 .labcard.core{border-color:#2b3f55}
 .slot .pgrid,.sw .pgrid{justify-content:start}
 .slot-h select{flex:0 1 auto;min-width:0;text-overflow:ellipsis}
+.pt.lag{outline:2px solid #ffd166;outline-offset:1px}
+.legend i.l{background:none;outline:2px solid #ffd166;outline-offset:-2px}
+/* mobil och surfplatta: växla mellan uppgifter och terminal i stället för att lägga terminalen långt ned */
+.pane-tabs,.pane-task{display:none}
+@media (max-width:1100px){
+ body.twopane .pane-tabs{display:flex;gap:6px;position:fixed;left:0;right:0;bottom:0;z-index:30;background:var(--panel);border-top:1px solid var(--line);padding:7px 10px calc(7px + env(safe-area-inset-bottom))}
+ .pane-tabs button{flex:1;padding:10px;border-radius:9px;border:1px solid var(--line);background:var(--panel3);color:var(--text);font:600 14.5px/1.2 inherit;cursor:pointer}
+ .pane-tabs button.on{background:var(--acc);color:#04201d;border-color:var(--acc)}
+ body.twopane main{padding-bottom:86px}
+ body.twopane:not(.pane-term) .view.show .lab-right{display:none}
+ body.twopane.pane-term .view.show .lab-grid>div:first-child,body.twopane.pane-term .view.show .send-grid>div:first-child{display:none}
+ .pane-task:not(:empty){display:block;padding:9px 12px;border-bottom:1px solid var(--line);background:var(--panel2);font-size:14px}
+ .pane-task .muted{display:block;font-size:12px}
+ .pane-task details{margin-top:4px}
+ body.twopane .toast{bottom:76px}
+}
+@media (max-width:820px){
+ .term-keys .hint,.term-model{display:none}
+ .sw{flex-wrap:wrap;overflow:visible}
+ .sw .sw-name{width:100%}
+ .sw .pgrid{grid-template-rows:none!important;grid-auto-flow:row!important;grid-template-columns:repeat(8,1fr)!important;gap:7px 5px!important;width:100%}
+ .sw .pgrid .pt{width:auto}
+}

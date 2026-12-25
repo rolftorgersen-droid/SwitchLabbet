@@ -2,21 +2,25 @@
 
 All text i programmet, i commits och i dokumentation skrivs på **svenska**.
 
+Switchlabbet är en webbsida (HTML, CSS och JavaScript utan beroenden) av Rolf Torgersen som simulerar Cisco- och Aruba-switchar.
+Användaren skriver ofta från telefonen.
+
 ## Ändringar och släpp
 
-Rolf testar själv i Visual Studio innan något släpps. GitHub Actions kostar minuter, så bygget körs **bara vid släpp**.
+Rolf testar själv innan något släpps. GitHub Actions kostar minuter, så bygget körs **bara vid släpp**.
 
-1. **Gör ändringen** på en gren (eller direkt på `main` om Rolf vill), följ befintlig stil och pusha.
-   Rolf hämtar i Visual Studio, bygger och testar. Kompileringsfel rapporterar han – rätta och pusha igen.
-2. **När Rolf säger "släpp":**
-   - Höj versionen i `Directory.Build.props` (`VersionPrefix`): rättningar → PATCH, nya funktioner → MINOR.
-   - Skriv ett nytt avsnitt överst i `CHANGELOG.md`: `## [X.Y.Z] – ÅÅÅÅ-MM-DD` med punkter som börjar med
-     `**Nytt**:`, `**Förbättrat**:` eller `**Rättat**:` (skrivet för användaren). Uppdatera versionen i `README.md` om den står där.
-   - Commit till `main` med **`[släpp]`** i meddelandet (t.ex. `X.Y.Z: … [släpp]`) – vid merge av en gren:
-     squash-merge med `[släpp]` i titeln. Bara då startar arbetsflödet **Bygg** och publicerar release `vX.Y.Z`
-     på GitHub och filerna på `rolfit.se/program/switchlabbet/`. Commits utan `[släpp]` bygger inte alls.
-   - Rött bygge: läs loggen, rätta och gör en ny commit med `[släpp]`. Hoppa aldrig över eller stäng av kontroller.
-3. **Kontrollera** att `https://rolfit.se/program/switchlabbet/version.json` visar den nya versionen och svara Rolf kort:
-   vad som ändrades, ny version och länken https://rolfit.se/program/switchlabbet/.
+1. **Gör ändringen** i `src/`, höj versionen i filen `VERSION` (rättningar → PATCH, nya funktioner → MINOR) och skriv ett avsnitt överst i
+   `CHANGELOG.md`: `## X.Y.Z – ÅÅÅÅ-MM-DD` med punkter som börjar med `**Nytt**:`, `**Förbättrat**:` eller `**Rättat**:`. Versionerna måste stämma, annars stoppar `build.py`.
+2. Kör `node tests/labs.test.js` och `python3 build.py`, titta på sidan i en webbläsare (även i mobilbredd) och pusha – `dist/` ska vara med.
+   Rolf hämtar med Git → Pull och öppnar `dist/index.html`.
+3. **När Rolf säger "släpp":** commit till `main` med **`[släpp]`** i meddelandet. Bara då bygger arbetsflödet och laddar upp till
+   `rolfit.se/program/switchlabbet/`. Rött bygge: läs loggen, rätta och gör en ny commit med `[släpp]`. Hoppa aldrig över kontroller.
+4. **Kontrollera** att `https://rolfit.se/program/switchlabbet/version.json` visar den nya versionen och svara Rolf kort med länken.
 
-Säg ärligt att programmet inte har körts i molnmiljön – kontrollen där är att koden kompilerar och att installationsfilen byggs.
+## Bra att veta
+
+- `src/engine.js` – CLI-motorn. Kommandon läggs till med `D('mönster','hjälptext',funktion)` i `C.*` (Cisco) och `A.*` (Aruba).
+- Länkgrupper (Port-channel/Trk) har portnummer `LAG + n` (9001 osv.) i `d.ports`. `eff(d).lag` visar vilka portar som är aktiva.
+- Nya inställningar sparas som valfria fält (finns inte när de är av), så att gamla sparade sessioner i webbläsaren fortsätter att fungera.
+- `src/labs.js` – labbarna. Varje uppgift har en kontroll (`c`) och facit (`s`); testet kör facit och kräver att kontrollen blir klar.
+- Kortet på rolfit.se/online/ sköts i repot `rolfit`.

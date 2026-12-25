@@ -104,12 +104,13 @@ function renderPorts(){
     else if(p.untagged==null){ cls+=' none'; tip+='\nIngen VLAN'; }
     else { st='--c:'+vcol(p.untagged); tip+='\nVLAN '+p.untagged+(e.vlans[p.untagged]?' ('+e.vlans[p.untagged]+')':''); }
     if(p.disabled){ cls+=' off'; tip+='\nAvstängd'; }
+    if(p.lag){ cls+=' lag'; tip+='\nLänkgrupp: '+(d.vendor==='cisco'?'Port-channel ':'Trk')+p.lag+(p.susp?' (suspended – andra VLAN-inställningar än gruppen)':''); }
     if(p.edge) tip+='\nÄndport (PortFast/admin-edge)'; if(p.bpdu) tip+='\nBPDU-skydd';
     const up=info.conn&&!p.disabled;
     return '<div class="'+cls+'" style="'+st+'" title="'+esc(tip)+'">'+info.p+'<i class="led'+(up?' on':'')+'"></i></div>'; };
   const pairs = ns => { const o=[]; for(let i=0;i<ns.length;i+=2){ o.push(ns[i]); if(ns[i+1]!=null) o.push(ns[i+1]); } return o; };
   const ids=Object.keys(e.vlans).map(Number).sort((a,b)=>a-b);
-  const legend='<div class="legend">'+ids.map(id=>'<span><i style="--c:'+vcol(id)+'"></i>'+id+' '+esc(e.vlans[id])+'</span>').join('')+'<span><i class="t"></i>Trunk / taggad</span><span><i class="o"></i>Avstängd</span><span>● länk</span></div>';
+  const legend='<div class="legend">'+ids.map(id=>'<span><i style="--c:'+vcol(id)+'"></i>'+id+' '+esc(e.vlans[id])+'</span>').join('')+'<span><i class="t"></i>Trunk / taggad</span>'+(Object.keys(e.lag).length?'<span><i class="l"></i>Länkgrupp</span>':'')+'<span><i class="o"></i>Avstängd</span><span>● länk</span></div>';
   if(!chassis){
     const L=plist(d); const main=L.filter(n=>n<=24), sfp=L.filter(n=>n>24);
     $('#ports').innerHTML='<div class="sw"><div class="sw-name"><b>'+esc(e.hostname)+'</b>'+(d.vendor==='cisco'?'Catalyst 9200L':'Aruba 2930F')+'</div><div class="pgrid">'+pairs(main).map(cell).join('')+'</div><div class="pgrid sfp">'+pairs(sfp).map(cell).join('')+'</div></div>'+legend;
@@ -139,6 +140,7 @@ function route(){
   else { if(!VIEWS.includes(h)) h='start'; view=h; $('#v-'+h).classList.add('show');
     if(h==='start') renderStart(); if(h==='sandlada'){ renderSandbox(); placeTerm('#sandTermSlot'); } if(h==='skicka'){ renderSend(); placeTerm('#sendTermSlot'); } if(h==='generator') renderGen(); }
   $$('nav.side a:not(.back)').forEach(a=>a.classList.toggle('active',a.getAttribute('href')==='#'+(view==='lab'?'labb-'+(labIdx+1):view)));
+  updatePaneTabs(); if(view==='lab') refreshLab();
   window.scrollTo(0,0);
 }
 function placeTerm(sel){ const slot=$(sel); if(slot && $('#termCard').parentElement!==slot) slot.appendChild($('#termCard')); renderTerm(); renderPorts(); }
@@ -163,6 +165,7 @@ function renderLab(){
   let h='<div class="crumbs">Labb '+(labIdx+1)+' av '+LABS.length+' · '+(L.both?'Cisco + Aruba':'<span class="pill '+(vendOf(v)==='cisco'?'c':'a')+'">'+DEVICES[v].model+'</span>')+'</div>';
   h+='<h1>'+esc(L.title)+'</h1><p class="lead">'+esc(fill(L.intro,v))+'</p>';
   if(!L.both) h+='<div class="notice">Du labbar på <b>'+esc(DEVICES[v].model)+'</b>. Växla tillverkare med knapparna ovanför terminalen – uppgifterna och tipsen följer med. Switcharna sparas, så labbarna bygger vidare på varandra.</div>';
+  if(L.base) h+='<div class="notice">Labben bygger vidare på en färdig switch. Har du gjort labb 1–6 kan du börja direkt. Annars laddar du en färdig grundkonfiguration.<div class="row" style="margin-top:8px"><button class="btn sec sm" id="btnBase">Ladda grundkonfig på '+vLabel(v)+'</button></div></div>';
   if(L.broken) h+='<div class="notice w"><b>Starta här:</b> ladda in den trasiga konfigurationen. Den ersätter allt på '+vLabel(v)+'.<div class="row" style="margin-top:8px"><button class="btn warn sm" id="btnBroken">Ladda felkonfigurationen</button></div></div>';
   if(L.both) h+='<div class="notice">Har du gjort labb 1–6 på båda switcharna är det mesta redan klart. Annars kan du ladda en färdig grundkonfiguration på båda och sedan leta skillnader.<div class="row" style="margin-top:8px"><button class="btn sec sm" id="btnBoth">Ladda grundkonfig på båda switcharna</button></div></div>';
   h+='<div class="progress"><i><s id="labBar"></s></i><span id="labCount"></span></div><div class="done-banner" id="labDone">Snyggt! Alla uppgifter i labben är klara. '+(labIdx<LABS.length-1?'<a href="#labb-'+(labIdx+2)+'">Gå vidare till nästa labb →</a>':'')+'</div><ol class="tasks">';
@@ -175,20 +178,35 @@ function renderLab(){
   h+='<div class="lab-nav">'+(labIdx>0?'<a class="btn sec sm" href="#labb-'+labIdx+'">← '+esc(LABS[labIdx-1].title)+'</a>':'<span></span>')+(labIdx<LABS.length-1?'<a class="btn sec sm" href="#labb-'+(labIdx+2)+'">'+esc(LABS[labIdx+1].title)+' →</a>':'')+'</div>';
   $('#labLeft').innerHTML=h; refreshLab();
   const b=$('#btnBroken'); if(b) b.onclick=()=>confirmBox('Ladda felkonfigurationen på '+DEVICES[v].model+'? Allt som finns på switchen nu ersätts.',()=>{ const d=DEVICES[v].factory(); applyConfig(d,labConfigFor(v)); applyConfig(d,BROKEN[v]); d.flags={shows:{},broken:true}; devs[v]=d; welcome(v); sys(v,'Felkonfigurationen är inläst och sparad. Användarna klagar – börja felsöka med show-kommandon.'); renderTerm(); afterCmd(); });
+  const ba=$('#btnBase'); if(ba) ba.onclick=()=>confirmBox('Ladda grundkonfigurationen (från generatorn) på '+DEVICES[v].model+'? Det som finns på switchen nu ersätts.',()=>{ const d=DEVICES[v].factory(); applyConfig(d,labConfigFor(v)); d.flags={shows:{}}; devs[v]=d; welcome(v); sys(v,'Grundkonfigurationen är inläst. '+(v==='cisco'?'Logga in i #-läget med enable och lösenordet Labb123!':'')); renderTerm(); afterCmd(); });
   const bb=$('#btnBoth'); if(bb) bb.onclick=()=>confirmBox('Ladda grundkonfigurationen (från generatorn) på båda switcharna? Det som finns nu ersätts.',()=>{ for(const vv of ['cisco','aruba']){ const d=DEVICES[vv].factory(); applyConfig(d,labConfigFor(vv)); d.flags={shows:{}}; devs[vv]=d; welcome(vv); sys(vv,'Grundkonfigurationen är inläst.'); } renderTerm(); afterCmd(); });
 }
 function refreshLab(){
   if(view!=='lab') return; const L=LABS[labIdx], v=ui.vendor, all=allEff(); const ts=visibleTasks(L,v); let done=0;
   ts.forEach((t,i)=>{ const ok=taskDone(t,devs[v],all); if(ok) done++; const li=$('#labLeft li[data-i="'+i+'"]'); if(li) li.classList.toggle('done',ok); });
   const bar=$('#labBar'); if(bar){ bar.style.width=(100*done/ts.length)+'%'; $('#labCount').textContent=done+' / '+ts.length; $('#labDone').classList.toggle('show',done===ts.length); }
+  const key=labIdx+v; if(lastDone.key===key && done>lastDone.n) toast(done===ts.length?'✓ Labben är klar!':'✓ Uppgift klar'); lastDone={key,n:done};
+  renderPaneTask(L,v,ts,all,done);
 }
+
+/* ---------- mobil: växla mellan text och terminal ---------- */
+let lastDone={key:'',n:0};
+const narrow = () => window.innerWidth<=1100;
+function setPane(term){ document.body.classList.toggle('pane-term',!!term); $$('#paneTabs button').forEach(b=>b.classList.toggle('on',(b.dataset.pane==='term')===!!term)); if(term) scrollTerm(); if(narrow()) window.scrollTo(0,0); }
+function updatePaneTabs(){ const two=['lab','sandlada','skicka'].includes(view); document.body.classList.toggle('twopane',two); $('#paneText').textContent=view==='lab'?'Uppgifter':view==='skicka'?'Konfiguration':'Tips'; if(view!=='lab') $('#paneTask').innerHTML=''; setPane(false); }
+function renderPaneTask(L,v,ts,all,done){ // aktuell uppgift ovanför terminalen
+  $('#paneText').textContent='Uppgifter '+done+'/'+ts.length;
+  const i=ts.findIndex(t=>!taskDone(t,devs[v],all)); const box=$('#paneTask'); const open=box.dataset.i===labIdx+v+i && !!$('details[open]',box); box.dataset.i=labIdx+v+i;
+  if(i<0){ box.innerHTML='<b>✓ Alla uppgifter i labben är klara</b>'; return; } const t=ts[i]; let cmds='';
+  if(L.both){ for(const vv of ['cisco','aruba']) if(t.s[vv]) cmds+='<div class="vh">'+(vv==='cisco'?'Cisco':'Aruba')+'</div>'+cmdButtons(t.s[vv]); } else cmds=cmdButtons(t.s[v]||[]);
+  box.innerHTML='<span class="muted">Uppgift '+(i+1)+' av '+ts.length+'</span><b>'+esc(fill(t.t,v))+'</b>'+(cmds?'<details'+(open?' open':'')+'><summary>Tips – visa kommandon</summary><div class="cmds">'+cmds+'</div></details>':''); }
 
 /* ---------- sandlåda ---------- */
 const CHIPS={
-  cisco:['enable','configure terminal','show running-config','show vlan brief','show interfaces status','show interfaces trunk','show ip interface brief','show running-config | section interface','show interfaces gi1/0/1 switchport','do show vlan brief','default interface gi1/0/5','reload'],
-  aruba:['configure','show running-config','show vlans','show vlans 10','show vlans ports 25 detail','show interfaces brief','show ip','show running-config | include vlan','show spanning-tree','interface 5','vlan 10','reload'],
-  ciscoCore:['enable','show module','show interfaces status','show ip route','configure terminal','interface range te2/0/1-4','interface vlan 10','ip routing','ip route 0.0.0.0 0.0.0.0 192.168.99.254','show running-config | section interface Vlan'],
-  arubaCore:['show modules','show interfaces brief','show ip route','configure','vlan 10 tagged B1-B4','vlan 10 ip address 192.168.10.1/24','ip routing','ip route 0.0.0.0/0 192.168.99.254','show vlans ports B1 detail','show running-config'],
+  cisco:['enable','configure terminal','show running-config','show vlan brief','show interfaces status','show interfaces trunk','show ip interface brief','show running-config | section interface','show interfaces gi1/0/1 switchport','show mac address-table','show cdp neighbors','show etherchannel summary','show logging','do show vlan brief','default interface gi1/0/5','reload'],
+  aruba:['configure','show running-config','show vlans','show vlans 10','show vlans ports 25 detail','show interfaces brief','show ip','show mac-address','show lldp info remote-device','show trunks','show logging','show running-config | include vlan','show spanning-tree','interface 5','vlan 10','reload'],
+  ciscoCore:['enable','show module','show interfaces status','show ip route','show ip arp','show cdp neighbors','configure terminal','interface range te2/0/1-4','interface vlan 10','ip routing','ip route 0.0.0.0 0.0.0.0 192.168.99.254','show running-config | section interface Vlan'],
+  arubaCore:['show modules','show interfaces brief','show ip route','show arp','show lldp info remote-device','configure','vlan 10 tagged B1-B4','vlan 10 ip address 192.168.10.1/24','ip routing','ip route 0.0.0.0/0 192.168.99.254','show vlans ports B1 detail','show running-config'],
 };
 function renderSandbox(){ $('#sandChips').innerHTML=(CHIPS[ui.vendor]||[]).map(c=>'<button data-cmd="'+esc(c)+'">'+esc(c)+'</button>').join(''); }
 
@@ -269,6 +287,8 @@ const CMP=[
  ['Lägg till VLAN på trunk','switchport trunk allowed vlan add 30\n(utan "add" ersätts listan!)','vlan 30 tagged 25'],
  ['Native / otaggad VLAN','switchport trunk native vlan 99','vlan 99 untagged 25'],
  ['Ingen VLAN 1 på upplänken','håll VLAN 1 utanför allowed-listan','vlan 1\n no untagged 25'],
+ ['Länkaggregering (LACP)','interface range gi1/1/1-2\n channel-group 1 mode active\ninterface port-channel 1\n switchport mode trunk\n switchport trunk allowed vlan 10,20','trunk 25-26 trk1 lacp\nvlan 10 tagged trk1\nvlan 20 tagged trk1'],
+ ['Röst-VLAN (IP-telefoner)','switchport voice vlan 50','vlan 50 voice\nvlan 50 tagged 1-20'],
  ['Portbeskrivning','description PC-1','interface 1 name "PC-1"'],
  ['Stäng av / slå på port','shutdown\nno shutdown','interface 21 disable\ninterface 21 enable'],
  ['Återställ en port','default interface gi1/0/5','(ta bort inställningarna med no-kommandon)'],
@@ -280,6 +300,11 @@ const CMP=[
  ['Spanning tree på','(Rapid PVST+ är på från fabrik)\nspanning-tree mode rapid-pvst','spanning-tree   (AV från fabrik!)'],
  ['PortFast / ändport','spanning-tree portfast','spanning-tree 1-20 admin-edge-port'],
  ['BPDU guard','spanning-tree bpduguard enable','spanning-tree 1-20 bpdu-protection'],
+ ['Portsäkerhet (högst 2 datorer)','switchport port-security maximum 2\nswitchport port-security','port-security 1-20 learn-mode static address-limit 2 action send-disable'],
+ ['Skydd mot falska DHCP-servrar','ip dhcp snooping\nip dhcp snooping vlan 10,20\ninterface gi1/1/1\n ip dhcp snooping trust','dhcp-snooping\ndhcp-snooping vlan 10 20\ndhcp-snooping trust 25'],
+ ['Loopskydd på ändportar','storm-control broadcast level 5','loop-protect 1-20'],
+ ['Skicka loggen till en server','logging host 192.168.99.5','logging 192.168.99.5'],
+ ['LLDP (hitta grannar)','lldp run   (AV från fabrik)','lldp run   (PÅ från fabrik)'],
  ['NTP','ntp server 192.168.99.1','sntp unicast\nsntp server priority 1 192.168.99.1\ntimesync sntp'],
  ['Core-switchar och moduler'],
  ['Modell i labbet','Catalyst 9407R (7 slots, supervisor i slot 3–4)','Aruba 5406R zl2 (6 slots A–F)'],
@@ -296,6 +321,12 @@ const CMP=[
  ['Portar i ett VLAN','show vlan id 10','show vlans 10'],
  ['Trunkar','show interfaces trunk','show vlans ports 25 detail'],
  ['Portstatus','show interfaces status','show interfaces brief'],
+ ['Vilken port sitter datorn i?','show mac address-table','show mac-address'],
+ ['Vilken switch sitter i andra änden?','show cdp neighbors\nshow lldp neighbors','show lldp info remote-device'],
+ ['IP till MAC','show ip arp','show arp'],
+ ['Länkgrupper','show etherchannel summary','show trunks\nshow lacp'],
+ ['Fel på en port','show interfaces counters errors','show interfaces 5'],
+ ['Loggen','show logging','show logging -r'],
  ['IP-adresser','show ip interface brief','show ip'],
  ['Filtrera utdata','show running-config | include vlan\nshow running-config | section interface','show running-config | include vlan'],
 ];
@@ -332,13 +363,15 @@ function init(){
   $('#btnClear').onclick=()=>{ bufs[ui.vendor]=[]; renderTerm(); };
   $('#btnReset').onclick=()=>confirmBox('Fabriksåterställ '+DEVICES[ui.vendor].model+'? Modulerna i chassit sitter kvar. Både running- och startup-config raderas.',()=>resetDevice(ui.vendor));
   $$('.term-keys button').forEach(b=>b.onclick=()=>{ const k=b.dataset.k; if(k==='tab') tabNow(); else if(k==='?') helpNow(); else if(k==='up') histMove(-1); else if(k==='down') histMove(1); else if(k==='cz') ctrlZ(); else if(k==='enter'){ const t=inp.value; inp.value=''; submit(t); } inp.focus(); });
-  document.addEventListener('click',e=>{ const c=e.target.closest('[data-cmd]'); if(c){ const t=c.dataset.cmd; inp.value=t.replace(/\s{3,}\(.*\)$/,''); inp.focus(); if(window.innerWidth<1100) $('#termCard').scrollIntoView({behavior:'smooth',block:'start'}); } });
+  document.addEventListener('click',e=>{ const c=e.target.closest('[data-cmd]'); if(c){ const t=c.dataset.cmd; inp.value=t.replace(/\s{3,}\(.*\)$/,''); if(narrow()) setPane(true); inp.focus(); } });
+  $$('#paneTabs button').forEach(b=>b.onclick=()=>{ setPane(b.dataset.pane==='term'); if(b.dataset.pane==='term') inp.focus(); });
   $('#modalYes').onclick=()=>{ $('#modal').classList.remove('show'); if(confirmCb) confirmCb(); confirmCb=null; };
   $('#modalNo').onclick=()=>{ $('#modal').classList.remove('show'); confirmCb=null; };
   // skicka
   $('#sendText').addEventListener('input',e=>{ ui.send[ui.vendor]=e.target.value; save(); });
   $('#snipSel').onchange=e=>{ const s=(SNIPS[ui.vendor]||[])[+e.target.value]; if(s){ const t=typeof s[1]==='function'?s[1]():s[1]; ui.send[ui.vendor]=t; $('#sendText').value=t; save(); } e.target.value=''; };
   $('#btnSend').onclick=async()=>{ if(sending) return; const lines=$('#sendText').value.replace(/\r/g,'').split('\n'); while(lines.length && !lines[lines.length-1].trim()) lines.pop(); if(!lines.length){ toast('Inget att skicka'); return; }
+    if(narrow()) setPane(true);
     $('#btnSend').disabled=true; $('#btnStop').disabled=false; const n=await feedLines(lines,(i,t)=>{ $('#sendProg').textContent='Skickat '+i+' av '+t+' rader'; });
     $('#btnSend').disabled=false; $('#btnStop').disabled=true; const errs=bufs[ui.vendor].slice(-400).join('').match(/class="ln err"/g); $('#sendProg').textContent='Klart: '+n+' rader skickade. Granska utdata i terminalen efter felrader (rött).'; };
   $('#btnStop').onclick=()=>{ stopSend=true; };

@@ -3,9 +3,10 @@
 Interaktivt läromedel för att lära sig konfigurera **Cisco Catalyst 9200 (IOS-XE)** och **Aruba 2930F (AOS-S)** – grundkonfiguration, VLAN, trunkar, management/SSH, härdning och felsökning. Allt körs i webbläsaren med en simulerad CLI. Inga riktiga switchar påverkas.
 
 ## Innehåll
-- **Terminal** med riktiga kommandon, förkortningar, `?`-hjälp, Tab-komplettering, `do`, `| include/section` och realistiska felmeddelanden
+- **Terminal** med samma kommandon som på riktiga switchar, förkortningar, `?`-hjälp, Tab-komplettering, `do`, `| include/section` och realistiska felmeddelanden
 - **Portpanel** som visar VLAN, trunkar och avstängda portar live
-- **8 labbar** med automatisk rättning – för både Cisco och Aruba
+- **12 labbar** med automatisk rättning – för både Cisco och Aruba, från grundkonfiguration till länkaggregering (LACP) och routing på core-switchar
+- **Fyra switchar**: accessswitcharna Catalyst 9200 och 2930F samt de modulära core-switcharna Catalyst 9407R och 5406R zl2
 - **Skicka konfiguration** – klistra in en hel konfiguration och kör den rad för rad, eller hämta running-config och förfina den
 - **Konfiggenerator** – grundkonfig för båda tillverkarna sida vid sida
 - **Fusklapp** Cisco vs Aruba och en **guide** från kartong till drift
@@ -27,15 +28,14 @@ python3 build.py
 ```
 Öppna sedan `dist/index.html` i webbläsaren. Versionen sätts i filen `VERSION` och visas i sidomenyn.
 
-## Publicera på rolfit.se
-Testa först lokalt (öppna `dist/index.html`). Publicera sedan från GitHub:
+## Släppa en ny version
+1. Höj `VERSION` och skriv ett nytt avsnitt överst i `CHANGELOG.md`. Kör `python3 build.py` så att `dist/` följer med.
+2. Testa genom att öppna `dist/index.html` i webbläsaren.
+3. Gör en commit på `main` med `[släpp]` i meddelandet. GitHub Actions testar, bygger och laddar upp till **https://rolfit.se/program/switchlabbet/**. Andra commits bygger ingenting.
 
-1. **Actions → Bygg och testa → Run workflow**, kryssa i **Publicera på rolfit.se** och klicka **Run workflow**.
-2. Bygget testar, bygger och laddar upp `index.html`, `version.json` och ikonen till `public_html/program/switchlabbet/` via FTPS.
-3. Kortet på https://rolfit.se/online/ sköts i repot [rolfit](https://github.com/rolftorgersen-droid/rolfit) och ändras inte härifrån.
+Kräver hemligheterna `ROLFIT_FTP_HOST`, `ROLFIT_FTP_USER` och `ROLFIT_FTP_PASSWORD` under *Settings → Secrets and variables → Actions*. Vill du ha en annan mapp på servern, skapa variabeln `ROLFIT_FTP_DIR_SWITCHLABBET`.
 
-Sidan hamnar på **https://rolfit.se/program/switchlabbet/**.
+## Licens
+[MIT](LICENSE) – fri att använda, ändra och sprida.
 
-Kräver samma hemligheter som de andra programmen, inlagda i det här repot under *Settings → Secrets and variables → Actions*: `ROLFIT_FTP_HOST`, `ROLFIT_FTP_USER` och `ROLFIT_FTP_PASSWORD`. Vill du ha en annan mapp på servern, skapa variabeln `ROLFIT_FTP_DIR_SWITCHLABBET`.
-
-Vanliga push-byggen publicerar ingenting – bara test och bygge.
+Switchlabbet är ett fristående läromedel och har ingen koppling till Cisco eller HPE Aruba Networking. Produktnamnen tillhör respektive ägare. Simulatorn efterliknar kommandona men är förenklad – kontrollera alltid mot tillverkarens dokumentation.
